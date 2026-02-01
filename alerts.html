@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Theo dõi chủ đề - LEXGROWTH</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .logo-image { height: 45px; }
+        .alerts-page { min-height: calc(100vh - 70px); padding: 2rem; background: var(--bg-light); }
+        .alerts-container { max-width: 800px; margin: 0 auto; }
+        .page-title { font-size: 1.5rem; font-weight: 700; color: var(--text-dark); margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; }
+        .page-title i { color: var(--primary-color); }
+        .add-form { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
+        .add-input { flex: 1; padding: 0.75rem 1rem; border: 2px solid var(--bg-gray); border-radius: 8px; font-size: 1rem; background: var(--card-bg); }
+        .add-btn { padding: 0.75rem 1.5rem; background: var(--primary-color); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+        .add-btn:hover { background: var(--primary-dark); }
+        .alerts-list { display: flex; flex-direction: column; gap: 0.75rem; }
+        .alert-item { display: flex; align-items: center; gap: 1rem; padding: 1rem; background: var(--card-bg); border-radius: 10px; box-shadow: var(--card-shadow); }
+        .alert-icon { width: 48px; height: 48px; background: linear-gradient(135deg, #fbbf24, #f59e0b); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.2rem; }
+        .alert-info { flex: 1; }
+        .alert-topic { font-weight: 600; font-size: 1rem; color: var(--text-dark); }
+        .alert-meta { font-size: 0.8rem; color: var(--text-muted); }
+        .alert-actions { display: flex; gap: 0.5rem; }
+        .toggle-btn { padding: 0.5rem 0.75rem; border: none; border-radius: 6px; cursor: pointer; font-size: 0.8rem; }
+        .toggle-btn.on { background: #dcfce7; color: #166534; }
+        .toggle-btn.off { background: #fee2e2; color: #991b1b; }
+        .delete-btn { padding: 0.5rem 0.75rem; background: var(--bg-gray); border: none; border-radius: 6px; cursor: pointer; color: #dc2626; }
+        .empty-state { text-align: center; padding: 3rem; color: var(--text-muted); }
+        .empty-state i { font-size: 3rem; opacity: 0.3; margin-bottom: 1rem; }
+    </style>
+</head>
+<body>
+    <header class="header"><div class="header-container"><a href="index.html" class="logo"><img src="images/logo.png" alt="LEXGROWTH" class="logo-image"></a><nav class="nav-links"><a href="index.html" class="nav-link"><i class="fas fa-home"></i> Trang chủ</a><a href="chat.html" class="nav-link"><i class="fas fa-robot"></i> AI</a></nav></div></header>
+
+    <main class="alerts-page">
+        <div class="alerts-container">
+            <h1 class="page-title"><i class="fas fa-bell"></i> Theo dõi chủ đề</h1>
+            <p style="color: var(--text-muted); margin-bottom: 1rem;">Nhận thông báo khi có tài liệu mới về chủ đề bạn quan tâm.</p>
+            
+            <div class="add-form">
+                <input type="text" class="add-input" id="topicInput" placeholder="Nhập từ khóa theo dõi (VD: hợp đồng lao động, thuế TNDN...)">
+                <button class="add-btn" onclick="addTopic()"><i class="fas fa-plus"></i> Thêm</button>
+            </div>
+            
+            <div class="alerts-list" id="alertsList"></div>
+        </div>
+    </main>
+
+    <script src="js/db-service.js"></script>
+    <script>
+        document.body.setAttribute('data-theme', localStorage.getItem('library-theme') || 'light');
+        
+        async function loadAlerts() {
+            await dbService.init();
+            const alerts = await dbService.getTopicAlerts();
+            const list = document.getElementById('alertsList');
+            
+            if (alerts.length === 0) {
+                list.innerHTML = '<div class="empty-state"><i class="fas fa-bell-slash"></i><p>Chưa có chủ đề theo dõi</p></div>';
+                return;
+            }
+            
+            list.innerHTML = alerts.map(a => `
+                <div class="alert-item">
+                    <div class="alert-icon"><i class="fas fa-hashtag"></i></div>
+                    <div class="alert-info">
+                        <div class="alert-topic">${a.topic}</div>
+                        <div class="alert-meta">Từ ${new Date(a.createdAt).toLocaleDateString('vi-VN')}</div>
+                    </div>
+                    <div class="alert-actions">
+                        <button class="toggle-btn ${a.enabled ? 'on' : 'off'}" onclick="toggleAlert(${a.id})">${a.enabled ? '<i class="fas fa-bell"></i> Bật' : '<i class="fas fa-bell-slash"></i> Tắt'}</button>
+                        <button class="delete-btn" onclick="deleteAlert(${a.id})"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        async function addTopic() {
+            const input = document.getElementById('topicInput');
+            const topic = input.value.trim();
+            if (!topic) return;
+            await dbService.init();
+            await dbService.addTopicAlert(topic);
+            input.value = '';
+            loadAlerts();
+        }
+        
+        async function toggleAlert(id) {
+            await dbService.toggleTopicAlert(id);
+            loadAlerts();
+        }
+        
+        async function deleteAlert(id) {
+            if (confirm('Xóa chủ đề theo dõi này?')) {
+                await dbService.deleteTopicAlert(id);
+                loadAlerts();
+            }
+        }
+        
+        document.getElementById('topicInput').addEventListener('keypress', e => { if (e.key === 'Enter') addTopic(); });
+        loadAlerts();
+    </script>
+</body>
+</html>

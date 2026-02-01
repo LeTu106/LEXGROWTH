@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Citation Network - LEXGROWTH</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.6/standalone/umd/vis-network.min.js"></script>
+    <style>
+        .logo-image { height: 45px; }
+        .network-page { min-height: calc(100vh - 70px); display: flex; flex-direction: column; }
+        .network-header { padding: 1rem 2rem; background: var(--card-bg); border-bottom: 1px solid var(--bg-gray); display: flex; align-items: center; justify-content: space-between; }
+        .page-title { font-size: 1.2rem; font-weight: 700; color: var(--text-dark); display: flex; align-items: center; gap: 0.5rem; }
+        .page-title i { color: var(--primary-color); }
+        .network-stats { display: flex; gap: 1.5rem; font-size: 0.85rem; color: var(--text-muted); }
+        .network-stats span { display: flex; align-items: center; gap: 0.3rem; }
+        .network-stats i { color: var(--primary-color); }
+        #networkGraph { flex: 1; background: var(--bg-light); }
+        .node-info { position: fixed; bottom: 1rem; left: 1rem; background: var(--card-bg); padding: 1rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); max-width: 350px; display: none; }
+        .node-info.active { display: block; }
+        .node-info h3 { font-size: 0.95rem; font-weight: 600; color: var(--text-dark); margin-bottom: 0.5rem; }
+        .node-info p { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+        .node-info-actions { display: flex; gap: 0.5rem; }
+        .node-btn { padding: 0.4rem 0.8rem; border: none; border-radius: 6px; font-size: 0.75rem; cursor: pointer; }
+        .node-btn.primary { background: var(--primary-color); color: white; }
+        .node-btn.secondary { background: var(--bg-gray); color: var(--text-dark); }
+        .legend { position: fixed; top: 80px; right: 1rem; background: var(--card-bg); padding: 0.75rem; border-radius: 8px; font-size: 0.75rem; }
+        .legend-item { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem; }
+        .legend-dot { width: 12px; height: 12px; border-radius: 50%; }
+    </style>
+</head>
+<body>
+    <header class="header"><div class="header-container"><a href="index.html" class="logo"><img src="images/logo.png" alt="LEXGROWTH" class="logo-image"></a><nav class="nav-links"><a href="index.html" class="nav-link"><i class="fas fa-home"></i> Trang chủ</a><a href="chat.html" class="nav-link"><i class="fas fa-robot"></i> AI</a></nav></div></header>
+
+    <main class="network-page">
+        <div class="network-header">
+            <h1 class="page-title"><i class="fas fa-project-diagram"></i> Mạng lưới liên kết tài liệu</h1>
+            <div class="network-stats">
+                <span><i class="fas fa-file"></i> <span id="nodeCount">0</span> tài liệu</span>
+                <span><i class="fas fa-link"></i> <span id="edgeCount">0</span> liên kết</span>
+            </div>
+        </div>
+        <div id="networkGraph"></div>
+    </main>
+
+    <div class="node-info" id="nodeInfo">
+        <h3 id="nodeTitle"></h3>
+        <p id="nodeDesc"></p>
+        <div class="node-info-actions">
+            <button class="node-btn primary" onclick="openDoc()"><i class="fas fa-eye"></i> Xem</button>
+            <button class="node-btn secondary" onclick="closeInfo()"><i class="fas fa-times"></i></button>
+        </div>
+    </div>
+
+    <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background: #2a9d8f;"></div> Tài liệu</div>
+        <div class="legend-item"><div class="legend-dot" style="background: #e9c46a;"></div> Đã chọn</div>
+        <div class="legend-item" style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.5rem;">Click node để xem chi tiết</div>
+    </div>
+
+    <script src="js/db-service.js"></script>
+    <script src="js/ai-service.js"></script>
+    <script>
+        document.body.setAttribute('data-theme', localStorage.getItem('library-theme') || 'light');
+        let network, selectedNode = null;
+
+        async function buildNetwork() {
+            await dbService.init();
+            await aiService.init(dbService);
+            const docs = await dbService.getDocuments();
+            
+            // Create nodes
+            const nodes = docs.map(d => ({
+                id: d.id,
+                label: (d.title || d.fileName || 'Doc').substring(0, 25) + (d.title?.length > 25 ? '...' : ''),
+                title: d.title || d.fileName,
+                color: { background: '#2a9d8f', border: '#1f7a6f' },
+                font: { color: '#fff', size: 12 },
+                shape: 'dot',
+                size: 20 + Math.min((d.fullText?.length || 0) / 1000, 20),
+                fullDoc: d
+            }));
+
+            // Find related documents and create edges
+            const edges = [];
+            for (let i = 0; i < docs.length; i++) {
+                const related = await aiService.findRelated(docs[i], docs);
+                for (const r of related) {
+                    if (!edges.some(e => (e.from === docs[i].id && e.to === r.id) || (e.from === r.id && e.to === docs[i].id))) {
+                        edges.push({ from: docs[i].id, to: r.id, color: { color: '#adb5bd' }, width: 1 });
+                    }
+                }
+            }
+
+            document.getElementById('nodeCount').textContent = nodes.length;
+            document.getElementById('edgeCount').textContent = edges.length;
+
+            // Create network
+            const container = document.getElementById('networkGraph');
+            const data = { nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges) };
+            const options = {
+                physics: { enabled: true, solver: 'forceAtlas2Based', forceAtlas2Based: { gravitationalConstant: -50, springLength: 100 } },
+                interaction: { hover: true, tooltipDelay: 200 },
+                nodes: { borderWidth: 2 },
+                edges: { smooth: { type: 'continuous' } }
+            };
+            network = new vis.Network(container, data, options);
+
+            network.on('click', params => {
+                if (params.nodes.length > 0) {
+                    const nodeId = params.nodes[0];
+                    const node = nodes.find(n => n.id === nodeId);
+                    selectedNode = node;
+                    document.getElementById('nodeTitle').textContent = node.fullDoc.title || node.fullDoc.fileName;
+                    document.getElementById('nodeDesc').textContent = (node.fullDoc.fullText || '').substring(0, 150) + '...';
+                    document.getElementById('nodeInfo').classList.add('active');
+                    
+                    // Highlight node
+                    data.nodes.update({ id: nodeId, color: { background: '#e9c46a', border: '#f4a261' } });
+                } else {
+                    closeInfo();
+                }
+            });
+        }
+
+        function openDoc() {
+            if (selectedNode) location.href = 'document.html?id=' + selectedNode.id;
+        }
+
+        function closeInfo() {
+            document.getElementById('nodeInfo').classList.remove('active');
+            if (selectedNode && network) {
+                const nodes = network.body.data.nodes;
+                nodes.update({ id: selectedNode.id, color: { background: '#2a9d8f', border: '#1f7a6f' } });
+            }
+            selectedNode = null;
+        }
+
+        buildNetwork();
+    </script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xem tài liệu - 3S LAW</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        .logo-image { height: 40px; }
+        .viewer-page { min-height: calc(100vh - 70px); background: #1a1a2e; display: flex; flex-direction: column; }
+        .viewer-toolbar { background: #16213e; padding: 0.75rem 1.5rem; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+        .viewer-title { color: white; font-weight: 600; font-size: 0.95rem; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .viewer-controls { display: flex; gap: 0.5rem; align-items: center; }
+        .viewer-btn { background: rgba(255,255,255,0.1); border: none; color: white; padding: 0.5rem 0.75rem; border-radius: 6px; cursor: pointer; font-size: 0.85rem; display: flex; align-items: center; gap: 0.3rem; }
+        .viewer-btn:hover { background: rgba(255,255,255,0.2); }
+        .viewer-btn.active { background: #c41e3a; }
+        .page-info { color: rgba(255,255,255,0.7); font-size: 0.85rem; }
+        .page-input { width: 50px; padding: 0.4rem; border: none; border-radius: 4px; text-align: center; font-size: 0.85rem; }
+        .viewer-container { flex: 1; overflow: auto; display: flex; justify-content: center; padding: 1rem; }
+        #pdfViewer { background: white; box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+        .loading-viewer { display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; gap: 1rem; padding: 4rem; }
+        .loading-viewer i { font-size: 3rem; animation: spin 1s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        .no-pdf { color: rgba(255,255,255,0.6); text-align: center; padding: 4rem; }
+        .no-pdf i { font-size: 4rem; margin-bottom: 1rem; opacity: 0.3; }
+        .no-pdf a { color: #c41e3a; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-container">
+            <a href="index.html" class="logo"><img src="images/logo.png" alt="3S LAW" class="logo-image"></a>
+            <nav class="nav-links">
+                <a href="chat.html" class="nav-link"><i class="fas fa-robot"></i> HỎI ĐÁP AI</a>
+                <a href="admin.html" class="nav-link"><i class="fas fa-cog"></i> QUẢN LÝ</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="viewer-page">
+        <div class="viewer-toolbar">
+            <span class="viewer-title" id="docTitle">Đang tải...</span>
+            <div class="viewer-controls">
+                <button class="viewer-btn" onclick="zoomOut()"><i class="fas fa-search-minus"></i></button>
+                <button class="viewer-btn" onclick="zoomIn()"><i class="fas fa-search-plus"></i></button>
+                <span class="page-info">
+                    <input type="number" class="page-input" id="pageInput" value="1" min="1" onchange="goToPage()">
+                    / <span id="totalPages">0</span>
+                </span>
+                <button class="viewer-btn" onclick="prevPage()"><i class="fas fa-chevron-left"></i></button>
+                <button class="viewer-btn" onclick="nextPage()"><i class="fas fa-chevron-right"></i></button>
+                <a id="downloadBtn" class="viewer-btn" target="_blank" style="display:none;"><i class="fas fa-download"></i> Tải về</a>
+                <a id="backBtn" href="index.html" class="viewer-btn"><i class="fas fa-arrow-left"></i> Quay lại</a>
+            </div>
+        </div>
+        
+        <div class="viewer-container" id="viewerContainer">
+            <div class="loading-viewer" id="loadingState">
+                <i class="fas fa-spinner"></i>
+                <p>Đang tải tài liệu...</p>
+            </div>
+        </div>
+    </main>
+
+    <script src="js/db-service.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        
+        let pdfDoc = null;
+        let pageNum = 1;
+        let scale = 1.2;
+        let currentDoc = null;
+        
+        async function loadViewer() {
+            const docId = parseInt(new URLSearchParams(window.location.search).get('id'));
+            if (!docId) { showNoPdf('Không tìm thấy tài liệu'); return; }
+            
+            await dbService.init();
+            const docs = await dbService.getDocuments();
+            currentDoc = docs.find(d => d.id === docId);
+            
+            if (!currentDoc) { showNoPdf('Tài liệu không tồn tại'); return; }
+            
+            document.getElementById('docTitle').textContent = currentDoc.title || currentDoc.fileName;
+            document.getElementById('backBtn').href = 'document.html?id=' + docId;
+            
+            if (!currentDoc.driveFileId) {
+                showNoPdf('Tài liệu chưa được upload lên Google Drive. <a href="admin.html">Upload ngay</a>');
+                return;
+            }
+            
+            const downloadUrl = 'https://drive.google.com/uc?export=download&id=' + currentDoc.driveFileId;
+            const viewUrl = 'https://drive.google.com/file/d/' + currentDoc.driveFileId + '/preview';
+            
+            document.getElementById('downloadBtn').href = downloadUrl;
+            document.getElementById('downloadBtn').style.display = 'flex';
+            
+            // Use Google Drive preview iframe instead of PDF.js (more reliable)
+            document.getElementById('viewerContainer').innerHTML = `
+                <iframe src="${viewUrl}" width="100%" height="100%" style="border: none; border-radius: 8px; min-height: 600px;"></iframe>
+            `;
+        }
+        
+        function showNoPdf(message) {
+            document.getElementById('viewerContainer').innerHTML = `
+                <div class="no-pdf">
+                    <i class="fas fa-file-pdf"></i>
+                    <h3>Không thể xem PDF</h3>
+                    <p>${message}</p>
+                </div>
+            `;
+        }
+        
+        function zoomIn() { scale = Math.min(scale + 0.2, 3); renderPage(pageNum); }
+        function zoomOut() { scale = Math.max(scale - 0.2, 0.5); renderPage(pageNum); }
+        function prevPage() { if (pageNum > 1) { pageNum--; renderPage(pageNum); } }
+        function nextPage() { if (pdfDoc && pageNum < pdfDoc.numPages) { pageNum++; renderPage(pageNum); } }
+        function goToPage() {
+            const input = document.getElementById('pageInput');
+            const num = parseInt(input.value);
+            if (pdfDoc && num >= 1 && num <= pdfDoc.numPages) { pageNum = num; renderPage(pageNum); }
+        }
+        
+        async function renderPage(num) {
+            if (!pdfDoc) return;
+            const page = await pdfDoc.getPage(num);
+            const viewport = page.getViewport({ scale });
+            const canvas = document.getElementById('pdfViewer');
+            const ctx = canvas.getContext('2d');
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
+            await page.render({ canvasContext: ctx, viewport }).promise;
+            document.getElementById('pageInput').value = num;
+        }
+        
+        loadViewer();
+    </script>
+</body>
+</html>

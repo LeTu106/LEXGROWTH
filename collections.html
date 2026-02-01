@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bộ sưu tập - LEXGROWTH</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .logo-image { height: 45px; }
+        .page-container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        .page-title { font-size: 1.5rem; font-weight: 600; color: var(--text-dark); display: flex; align-items: center; gap: 0.5rem; }
+        .page-title i { color: var(--primary-color); }
+        .btn { padding: 0.75rem 1.5rem; border: none; border-radius: 8px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
+        .btn-primary { background: var(--primary-color); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-sm { padding: 0.5rem 1rem; font-size: 0.8rem; }
+        .collections-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
+        .collection-card { background: var(--card-bg); border-radius: 12px; padding: 1.5rem; box-shadow: var(--card-shadow); cursor: pointer; transition: all 0.3s; }
+        .collection-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
+        .collection-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
+        .collection-icon { width: 48px; height: 48px; background: linear-gradient(135deg, var(--primary-color), var(--primary-dark)); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.25rem; }
+        .collection-actions { display: flex; gap: 0.5rem; }
+        .collection-actions button { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0.25rem; font-size: 0.9rem; }
+        .collection-actions button:hover { color: var(--primary-color); }
+        .collection-name { font-size: 1.1rem; font-weight: 600; color: var(--text-dark); margin-bottom: 0.5rem; }
+        .collection-desc { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem; }
+        .collection-meta { font-size: 0.8rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.5rem; }
+        .empty-state { text-align: center; padding: 4rem 2rem; color: var(--text-muted); }
+        .empty-state i { font-size: 4rem; margin-bottom: 1rem; opacity: 0.3; }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 1000; }
+        .modal-overlay.active { display: flex; }
+        .modal { background: var(--card-bg); border-radius: 12px; padding: 1.5rem; max-width: 400px; width: 90%; }
+        .modal-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 1rem; }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 0.5rem; color: var(--text-dark); }
+        .form-group input, .form-group textarea { width: 100%; padding: 0.75rem; border: 1px solid var(--bg-gray); border-radius: 8px; font-size: 0.9rem; background: var(--bg-light); }
+        .modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.5rem; }
+        .btn-secondary { background: var(--bg-gray); color: var(--text-dark); }
+        .collection-items { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--bg-gray); }
+        .doc-list { display: flex; flex-direction: column; gap: 0.5rem; }
+        .doc-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: var(--bg-light); border-radius: 8px; }
+        .doc-item:hover { background: var(--bg-gray); }
+        .doc-icon { width: 32px; height: 32px; background: var(--primary-color); color: white; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; }
+        .doc-title { flex: 1; font-size: 0.85rem; color: var(--text-dark); }
+        .doc-remove { background: none; border: none; color: var(--text-muted); cursor: pointer; }
+        .doc-remove:hover { color: #ef4444; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-container">
+            <a href="index.html" class="logo"><img src="images/logo.png" alt="LEXGROWTH" class="logo-image"></a>
+            <nav class="nav-links">
+                <a href="index.html" class="nav-link"><i class="fas fa-home"></i> TRANG CHỦ</a>
+                <a href="chat.html" class="nav-link"><i class="fas fa-robot"></i> HỎI ĐÁP AI</a>
+            </nav>
+            <div class="header-actions">
+                <a href="chat.html" class="action-link ai-btn"><i class="fas fa-robot"></i> Hỏi AI</a>
+            </div>
+        </div>
+    </header>
+
+    <div class="page-container">
+        <div class="page-header">
+            <h1 class="page-title"><i class="fas fa-folder-open"></i> Bộ sưu tập của tôi</h1>
+            <button class="btn btn-primary" onclick="showCreateModal()"><i class="fas fa-plus"></i> Tạo mới</button>
+        </div>
+
+        <div id="collectionsGrid" class="collections-grid"></div>
+        <div id="emptyState" class="empty-state" style="display: none;">
+            <i class="fas fa-folder-open"></i>
+            <h3>Chưa có bộ sưu tập nào</h3>
+            <p>Tạo bộ sưu tập để tổ chức tài liệu của bạn</p>
+            <button class="btn btn-primary" onclick="showCreateModal()" style="margin-top: 1rem;"><i class="fas fa-plus"></i> Tạo bộ sưu tập</button>
+        </div>
+    </div>
+
+    <!-- Create Modal -->
+    <div class="modal-overlay" id="createModal">
+        <div class="modal">
+            <h3 class="modal-title"><i class="fas fa-folder-plus"></i> Tạo bộ sưu tập mới</h3>
+            <div class="form-group">
+                <label>Tên bộ sưu tập</label>
+                <input type="text" id="collectionName" placeholder="VD: Hợp đồng quan trọng">
+            </div>
+            <div class="form-group">
+                <label>Mô tả (tùy chọn)</label>
+                <textarea id="collectionDesc" rows="2" placeholder="Mô tả ngắn về bộ sưu tập..."></textarea>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="hideCreateModal()">Hủy</button>
+                <button class="btn btn-primary" onclick="createCollection()"><i class="fas fa-check"></i> Tạo</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Modal -->
+    <div class="modal-overlay" id="viewModal">
+        <div class="modal" style="max-width: 500px;">
+            <h3 class="modal-title" id="viewTitle"></h3>
+            <p id="viewDesc" style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;"></p>
+            <div id="viewItems" class="doc-list"></div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="hideViewModal()">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/db-service.js"></script>
+    <script>
+        let collections = [];
+
+        async function init() {
+            await dbService.init();
+            await loadCollections();
+        }
+
+        async function loadCollections() {
+            collections = await dbService.getCollections();
+            const grid = document.getElementById('collectionsGrid');
+            const empty = document.getElementById('emptyState');
+            
+            if (collections.length === 0) {
+                grid.style.display = 'none';
+                empty.style.display = 'block';
+                return;
+            }
+
+            grid.style.display = 'grid';
+            empty.style.display = 'none';
+
+            let html = '';
+            for (const col of collections) {
+                const items = await dbService.getCollectionItems(col.id);
+                html += `
+                    <div class="collection-card" onclick="viewCollection(${col.id})">
+                        <div class="collection-header">
+                            <div class="collection-icon"><i class="fas fa-folder"></i></div>
+                            <div class="collection-actions" onclick="event.stopPropagation()">
+                                <button onclick="deleteCollection(${col.id})" title="Xóa"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </div>
+                        <div class="collection-name">${col.name}</div>
+                        <div class="collection-desc">${col.description || 'Không có mô tả'}</div>
+                        <div class="collection-meta">
+                            <i class="fas fa-file-alt"></i> ${items.length} tài liệu
+                        </div>
+                    </div>
+                `;
+            }
+            grid.innerHTML = html;
+        }
+
+        function showCreateModal() {
+            document.getElementById('createModal').classList.add('active');
+            document.getElementById('collectionName').focus();
+        }
+
+        function hideCreateModal() {
+            document.getElementById('createModal').classList.remove('active');
+            document.getElementById('collectionName').value = '';
+            document.getElementById('collectionDesc').value = '';
+        }
+
+        async function createCollection() {
+            const name = document.getElementById('collectionName').value.trim();
+            const desc = document.getElementById('collectionDesc').value.trim();
+            if (!name) { alert('Vui lòng nhập tên bộ sưu tập'); return; }
+            await dbService.createCollection(name, desc);
+            hideCreateModal();
+            await loadCollections();
+        }
+
+        async function deleteCollection(id) {
+            if (!confirm('Xóa bộ sưu tập này?')) return;
+            await dbService.deleteCollection(id);
+            await loadCollections();
+        }
+
+        async function viewCollection(id) {
+            const col = collections.find(c => c.id === id);
+            if (!col) return;
+            
+            const items = await dbService.getCollectionItems(id);
+            document.getElementById('viewTitle').innerHTML = `<i class="fas fa-folder-open"></i> ${col.name}`;
+            document.getElementById('viewDesc').textContent = col.description || '';
+            
+            if (items.length === 0) {
+                document.getElementById('viewItems').innerHTML = '<p style="text-align:center; color: var(--text-muted); padding: 1rem;">Chưa có tài liệu nào</p>';
+            } else {
+                document.getElementById('viewItems').innerHTML = items.map(doc => `
+                    <div class="doc-item">
+                        <div class="doc-icon"><i class="fas fa-file-pdf"></i></div>
+                        <a href="document.html?id=${doc.id}" class="doc-title">${doc.title || doc.fileName}</a>
+                        <button class="doc-remove" onclick="removeDoc(${id}, ${doc.id})" title="Xóa khỏi bộ sưu tập"><i class="fas fa-times"></i></button>
+                    </div>
+                `).join('');
+            }
+            
+            document.getElementById('viewModal').classList.add('active');
+        }
+
+        function hideViewModal() {
+            document.getElementById('viewModal').classList.remove('active');
+        }
+
+        async function removeDoc(colId, docId) {
+            await dbService.removeFromCollection(colId, docId);
+            await viewCollection(colId);
+            await loadCollections();
+        }
+
+        init();
+    </script>
+</body>
+</html>

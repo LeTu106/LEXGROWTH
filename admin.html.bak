@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý - 3S LAW</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .logo-image { height: 40px; width: auto; }
+        .admin-page { min-height: calc(100vh - 70px); padding: 2rem; background: var(--bg-light); }
+        .admin-container { max-width: 1200px; margin: 0 auto; }
+        .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        .admin-title { font-size: 1.5rem; font-weight: 700; color: var(--primary-blue); display: flex; align-items: center; gap: 0.5rem; }
+        .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+        @media (max-width: 768px) { .admin-grid { grid-template-columns: 1fr; } }
+        .admin-card { background: var(--card-bg); border-radius: 12px; padding: 1.5rem; box-shadow: var(--card-shadow); transition: background var(--transition-theme); }
+        .card-title { font-size: 1.1rem; font-weight: 600; color: var(--text-dark); margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+        .card-title i { color: #c41e3a; }
+        .upload-zone { border: 2px dashed var(--bg-gray); border-radius: 12px; padding: 3rem 2rem; text-align: center; cursor: pointer; transition: all var(--transition-fast); }
+        .upload-zone:hover, .upload-zone.dragover { border-color: #c41e3a; background: rgba(196, 30, 58, 0.05); }
+        .upload-zone i { font-size: 3rem; color: var(--text-light); margin-bottom: 1rem; }
+        .upload-zone p { color: var(--text-muted); margin-bottom: 0.5rem; }
+        .upload-zone small { color: var(--text-light); }
+        .upload-zone input { display: none; }
+        .upload-progress { margin-top: 1rem; display: none; }
+        .upload-progress.active { display: block; }
+        .progress-bar { height: 8px; background: var(--bg-gray); border-radius: 4px; overflow: hidden; margin-bottom: 0.5rem; }
+        .progress-fill { height: 100%; background: #c41e3a; width: 0%; transition: width 0.3s ease; }
+        .progress-text { font-size: 0.875rem; color: var(--text-muted); }
+        .documents-list { max-height: 400px; overflow-y: auto; }
+        .doc-item { display: flex; align-items: center; gap: 1rem; padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem; background: var(--bg-light); transition: background var(--transition-fast); }
+        .doc-item:hover { background: var(--bg-gray); }
+        .doc-icon { width: 40px; height: 40px; background: linear-gradient(135deg, #c41e3a, #ef4444); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; }
+        .doc-info { flex: 1; }
+        .doc-name { font-weight: 500; color: var(--text-dark); font-size: 0.9rem; }
+        .doc-meta { font-size: 0.75rem; color: var(--text-muted); }
+        .doc-status { padding: 0.25rem 0.5rem; border-radius: 12px; font-size: 0.7rem; font-weight: 500; }
+        .doc-status.trained { background: #dcfce7; color: #166534; }
+        .doc-status.pending { background: #fef3c7; color: #92400e; }
+        .doc-actions button { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0.5rem; }
+        .doc-actions button:hover { color: #dc2626; }
+        .settings-form { display: flex; flex-direction: column; gap: 1rem; }
+        .form-group label { display: block; font-size: 0.875rem; font-weight: 500; color: var(--text-dark); margin-bottom: 0.5rem; }
+        .form-group input { width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--bg-gray); border-radius: 8px; font-size: 0.9rem; background: var(--bg-light); color: var(--text-dark); }
+        .form-group input:focus { outline: none; border-color: #c41e3a; }
+        .form-group small { display: block; margin-top: 0.5rem; color: var(--text-light); font-size: 0.75rem; }
+        .btn { padding: 0.75rem 1.5rem; border-radius: 8px; font-size: 0.9rem; font-weight: 500; cursor: pointer; border: none; transition: all var(--transition-fast); display: inline-flex; align-items: center; gap: 0.5rem; }
+        .btn-primary { background: #c41e3a; color: white; }
+        .btn-primary:hover { opacity: 0.9; }
+        .btn-secondary { background: var(--bg-gray); color: var(--text-dark); }
+        .btn-secondary:hover { background: var(--bg-light); }
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2rem; }
+        .stat-card { background: var(--card-bg); border-radius: 12px; padding: 1.5rem; text-align: center; box-shadow: var(--card-shadow); }
+        .stat-value { font-size: 2rem; font-weight: 700; color: #c41e3a; }
+        .stat-label { font-size: 0.875rem; color: var(--text-muted); margin-top: 0.25rem; }
+        .empty-state { text-align: center; padding: 2rem; color: var(--text-muted); }
+        .empty-state i { font-size: 3rem; color: var(--bg-gray); margin-bottom: 1rem; }
+        .connection-status { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; border-radius: 20px; font-size: 0.8rem; }
+        .connection-status.connected { background: #dcfce7; color: #166534; }
+        .connection-status.disconnected { background: #fee2e2; color: #991b1b; }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; }
+        .connected .status-dot { background: #22c55e; }
+        .disconnected .status-dot { background: #ef4444; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-container">
+            <a href="index.html" class="logo">
+                <img src="images/logo.png" alt="3S LAW" class="logo-image">
+            </a>
+            <div class="header-actions">
+                <div class="theme-switcher">
+                    <button class="theme-btn active" data-theme="light" title="Sáng"><i class="fas fa-sun"></i></button>
+                    <button class="theme-btn" data-theme="dark" title="Tối"><i class="fas fa-moon"></i></button>
+                    <button class="theme-btn" data-theme="solarized" title="Solarized"><i class="fas fa-leaf"></i></button>
+                </div>
+                <a href="chat.html" class="action-link"><i class="fas fa-robot"></i> AI Chat</a>
+                <a href="index.html" class="action-link"><i class="fas fa-home"></i> Trang chủ</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="admin-page">
+        <div class="admin-container">
+            <div class="admin-header">
+                <h1 class="admin-title"><i class="fas fa-cog"></i> Quản lý Thư viện</h1>
+                <div id="connectionStatus" class="connection-status disconnected">
+                    <span class="status-dot"></span>
+                    <span>Chưa kết nối AI</span>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card"><div class="stat-value" id="totalDocs">0</div><div class="stat-label">Tài liệu</div></div>
+                <div class="stat-card"><div class="stat-value" id="totalChunks">0</div><div class="stat-label">Đoạn văn bản</div></div>
+                <div class="stat-card"><div class="stat-value" id="trainedDocs">0</div><div class="stat-label">Đã train AI</div></div>
+            </div>
+
+            <div class="admin-grid">
+                <div class="admin-card">
+                    <h2 class="card-title"><i class="fas fa-upload"></i> Upload Tài liệu</h2>
+                    <div class="upload-zone" id="uploadZone">
+                        <input type="file" id="fileInput" accept=".pdf" multiple>
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <p>Kéo thả file PDF vào đây</p>
+                        <small>hoặc click để chọn file</small>
+                    </div>
+                    <div class="upload-progress" id="uploadProgress">
+                        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+                        <div class="progress-text" id="progressText">Đang xử lý...</div>
+                    </div>
+                </div>
+
+                <div class="admin-card">
+                    <h2 class="card-title"><i class="fas fa-key"></i> Cấu hình AI</h2>
+                    <div class="settings-form">
+                        <div class="form-group">
+                            <label>Gemini API Key</label>
+                            <input type="password" id="apiKeyInput" placeholder="AIza...">
+                            <small>Lấy API key miễn phí tại <a href="https://aistudio.google.com/apikey" target="_blank" style="color: #c41e3a">Google AI Studio</a></small>
+                        </div>
+                        <div style="display: flex; gap: 1rem;">
+                            <button class="btn btn-primary" onclick="saveApiKey()"><i class="fas fa-save"></i> Lưu</button>
+                            <button class="btn btn-secondary" onclick="testConnection()"><i class="fas fa-plug"></i> Test kết nối</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="admin-card" style="grid-column: span 2;">
+                    <h2 class="card-title"><i class="fas fa-folder"></i> Tài liệu đã upload</h2>
+                    <div class="documents-list" id="documentsList"><div class="empty-state"><i class="fas fa-inbox"></i><p>Chưa có tài liệu nào</p></div></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="js/db-service.js"></script>
+    <script src="js/pdf-handler.js"></script>
+    <script src="js/ai-service.js"></script>
+    <script>
+        const savedTheme = localStorage.getItem('library-theme') || 'light';
+        document.body.setAttribute('data-theme', savedTheme);
+        document.querySelectorAll('.theme-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.theme === savedTheme);
+            btn.addEventListener('click', () => {
+                const theme = btn.dataset.theme;
+                document.body.setAttribute('data-theme', theme);
+                localStorage.setItem('library-theme', theme);
+                document.querySelectorAll('.theme-btn').forEach(b => b.classList.toggle('active', b.dataset.theme === theme));
+            });
+        });
+
+        async function init() {
+            await dbService.init();
+            await aiService.init(dbService);
+            loadStats(); loadDocuments(); loadApiKey(); checkConnection();
+        }
+
+        async function loadStats() {
+            const docs = await dbService.getDocuments();
+            const chunks = await dbService.getAllChunks();
+            document.getElementById('totalDocs').textContent = docs.length;
+            document.getElementById('totalChunks').textContent = chunks.length;
+            document.getElementById('trainedDocs').textContent = docs.filter(d => d.trained).length;
+        }
+
+        async function loadDocuments() {
+            const docs = await dbService.getDocuments();
+            const container = document.getElementById('documentsList');
+            if (docs.length === 0) { container.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><p>Chưa có tài liệu nào</p></div>'; return; }
+            container.innerHTML = docs.map(doc => `
+                <div class="doc-item">
+                    <div class="doc-icon"><i class="fas fa-file-pdf"></i></div>
+                    <div class="doc-info"><div class="doc-name">${doc.title || doc.fileName}</div><div class="doc-meta">${doc.pageCount || 0} trang • ${formatFileSize(doc.fileSize)} • ${formatDate(doc.uploadDate)}</div></div>
+                    <span class="doc-status ${doc.trained ? 'trained' : 'pending'}">${doc.trained ? 'Đã train' : 'Chờ train'}</span>
+                    <div class="doc-actions"><button onclick="deleteDocument(${doc.id})" title="Xóa"><i class="fas fa-trash"></i></button></div>
+                </div>
+            `).join('');
+        }
+
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+        uploadZone.addEventListener('click', () => fileInput.click());
+        uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+        uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+        uploadZone.addEventListener('drop', async (e) => { e.preventDefault(); uploadZone.classList.remove('dragover'); for (const file of Array.from(e.dataTransfer.files).filter(f => f.type === 'application/pdf')) await processFile(file); });
+        fileInput.addEventListener('change', async (e) => { for (const file of e.target.files) await processFile(file); fileInput.value = ''; });
+
+        async function processFile(file) {
+            const progress = document.getElementById('uploadProgress'), progressFill = document.getElementById('progressFill'), progressText = document.getElementById('progressText');
+            progress.classList.add('active');
+            try {
+                await pdfHandler.processAndSave(file, dbService, ({ stage, progress: p }) => {
+                    progressFill.style.width = p + '%';
+                    progressText.textContent = { extracting: 'Đang trích xuất...', saving: 'Đang lưu...', chunking: 'Đang phân đoạn...', complete: 'Hoàn thành!' }[stage] + ' ' + p + '%';
+                });
+                await loadStats(); await loadDocuments();
+                setTimeout(() => { progress.classList.remove('active'); progressFill.style.width = '0%'; }, 2000);
+            } catch (error) { progressText.textContent = 'Lỗi: ' + error.message; setTimeout(() => progress.classList.remove('active'), 3000); }
+        }
+
+        async function deleteDocument(id) { if (!confirm('Xóa tài liệu này?')) return; await dbService.deleteDocument(id); await loadStats(); await loadDocuments(); }
+        async function loadApiKey() { const key = await dbService.getSetting('gemini_api_key'); if (key) document.getElementById('apiKeyInput').value = key; }
+        async function saveApiKey() { const key = document.getElementById('apiKeyInput').value.trim(); if (!key) { alert('Nhập API Key'); return; } await aiService.setApiKey(key); alert('Đã lưu!'); checkConnection(); }
+        async function testConnection() {
+            const status = document.getElementById('connectionStatus');
+            status.innerHTML = '<span class="status-dot"></span> Đang kiểm tra...';
+            const result = await aiService.testConnection();
+            if (result.success) { status.className = 'connection-status connected'; status.innerHTML = '<span class="status-dot"></span> Đã kết nối AI'; alert('✅ Kết nối thành công!'); }
+            else { status.className = 'connection-status disconnected'; status.innerHTML = '<span class="status-dot"></span> Lỗi kết nối'; alert('❌ Lỗi: ' + result.message); }
+        }
+        async function checkConnection() { const key = await dbService.getSetting('gemini_api_key'); const status = document.getElementById('connectionStatus'); if (key) { status.className = 'connection-status connected'; status.innerHTML = '<span class="status-dot"></span> API Key đã cấu hình'; } else { status.className = 'connection-status disconnected'; status.innerHTML = '<span class="status-dot"></span> Chưa cấu hình API'; } }
+        function formatFileSize(bytes) { if (!bytes) return '0 KB'; const k = 1024; const sizes = ['Bytes', 'KB', 'MB', 'GB']; const i = Math.floor(Math.log(bytes) / Math.log(k)); return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i]; }
+        function formatDate(dateStr) { return dateStr ? new Date(dateStr).toLocaleDateString('vi-VN') : ''; }
+        init();
+    </script>
+</body>
+</html>

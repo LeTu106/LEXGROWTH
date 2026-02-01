@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chi tiết tài liệu - LEXGROWTH</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        .logo-image { height: 45px; }
+        .doc-page { min-height: calc(100vh - 70px); padding: 1.5rem; background: var(--bg-light); }
+        .doc-container { max-width: 900px; margin: 0 auto; }
+        .doc-card { background: var(--card-bg); border-radius: 16px; padding: 1.5rem; box-shadow: var(--card-shadow); }
+        .doc-header { display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
+        .doc-icon { width: 70px; height: 90px; background: linear-gradient(135deg, var(--primary-color), var(--primary-dark)); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: white; font-size: 2rem; }
+        .doc-info { flex: 1; min-width: 200px; }
+        .doc-title { font-size: 1.2rem; font-weight: 700; color: var(--text-dark); margin-bottom: 0.4rem; line-height: 1.3; }
+        .doc-meta { color: var(--text-muted); font-size: 0.8rem; }
+        .doc-badges { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.5rem; }
+        .badge { padding: 0.25rem 0.5rem; border-radius: 12px; font-size: 0.65rem; font-weight: 500; }
+        .badge.pages { background: #e0f2fe; color: #0369a1; }
+        .badge.drive { background: #dcfce7; color: #166534; }
+        .rating { display: flex; gap: 0.15rem; margin: 0.5rem 0; }
+        .rating i { font-size: 1rem; cursor: pointer; color: #d1d5db; }
+        .rating i.active { color: #fbbf24; }
+        .doc-actions { display: flex; gap: 0.4rem; margin: 1rem 0; flex-wrap: wrap; }
+        .btn { padding: 0.5rem 0.8rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 0.3rem; text-decoration: none; }
+        .btn-download { background: var(--primary-color); color: white; }
+        .btn-view { background: #3b82f6; color: white; }
+        .btn-bookmark { background: var(--bg-gray); color: var(--text-dark); }
+        .btn-bookmark.active { background: #fbbf24; color: #78350f; }
+        .btn-ai { background: #10b981; color: white; }
+        .btn-qa { background: #8b5cf6; color: white; }
+        .btn-qr { background: #06b6d4; color: white; }
+        .btn-pdf { background: #ef4444; color: white; }
+        .btn-tags { background: #7c3aed; color: white; }
+        .btn-back { background: var(--bg-gray); color: var(--text-dark); }
+        .btn-cite { background: #0ea5e9; color: white; }
+        .btn-reading { background: #14b8a6; color: white; }
+        .btn-collection { background: #f97316; color: white; }
+        .doc-section { margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--bg-gray); }
+        .doc-section h3 { font-size: 0.85rem; font-weight: 600; color: var(--text-dark); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.3rem; }
+        .doc-section h3 i { color: var(--primary-color); font-size: 0.8rem; }
+        .doc-preview { background: var(--bg-light); border-radius: 8px; padding: 1.25rem; max-height: 400px; overflow-y: auto; font-size: 0.9rem; line-height: 1.8; color: var(--text-dark); white-space: pre-wrap; }
+        .ai-box { background: linear-gradient(135deg, rgba(16,185,129,0.08), rgba(59,130,246,0.08)); border-radius: 8px; padding: 1rem; font-size: 0.85rem; line-height: 1.7; border-left: 3px solid #10b981; max-height: 300px; overflow-y: auto; }
+        .ai-loading { display: flex; align-items: center; gap: 0.4rem; color: var(--text-muted); font-size: 0.8rem; }
+        .ai-loading i { animation: spin 1s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        .tags-list { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+        .tag { padding: 0.3rem 0.6rem; background: var(--bg-light); border-radius: 15px; font-size: 0.75rem; cursor: pointer; border: 1px solid var(--bg-gray); }
+        .tag:hover { background: var(--primary-color); color: white; }
+        .related-list { display: flex; flex-direction: column; gap: 0.4rem; }
+        .related-item { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem; background: var(--bg-light); border-radius: 6px; cursor: pointer; font-size: 0.8rem; }
+        .related-item:hover { background: var(--bg-gray); }
+        .share-btns { display: flex; gap: 0.4rem; }
+        .share-btn { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 0.7rem; text-decoration: none; }
+        .share-btn.facebook { background: #1877f2; }
+        .share-btn.twitter { background: #1da1f2; }
+        .share-btn.copy { background: #6b7280; cursor: pointer; }
+        .comment-form { display: flex; gap: 0.4rem; margin-bottom: 0.75rem; }
+        .comment-input { flex: 1; padding: 0.6rem; border: 1px solid var(--bg-gray); border-radius: 6px; font-size: 0.8rem; background: var(--bg-light); }
+        .comment-btn { padding: 0.6rem 0.8rem; background: var(--primary-color); color: white; border: none; border-radius: 6px; cursor: pointer; }
+        .loading { text-align: center; padding: 2rem; color: var(--text-muted); }
+        .loading i { font-size: 1.5rem; animation: spin 1s linear infinite; }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 1000; }
+        .modal-overlay.active { display: flex; }
+        .modal { background: var(--card-bg); border-radius: 12px; padding: 1.5rem; max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto; }
+        .modal-title { font-size: 1rem; font-weight: 600; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+        .modal-title i { color: var(--primary-color); }
+        .modal-close { padding: 0.5rem 1rem; background: var(--bg-gray); color: var(--text-dark); border: none; border-radius: 6px; cursor: pointer; margin-top: 1rem; }
+        .cite-format { margin-bottom: 1rem; }
+        .cite-format label { display: block; font-size: 0.8rem; font-weight: 500; margin-bottom: 0.3rem; }
+        .cite-text { background: var(--bg-light); padding: 0.75rem; border-radius: 6px; font-size: 0.8rem; line-height: 1.5; margin-bottom: 0.5rem; }
+        .cite-copy { padding: 0.4rem 0.8rem; background: var(--primary-color); color: white; border: none; border-radius: 4px; font-size: 0.75rem; cursor: pointer; }
+        .collection-list { display: flex; flex-direction: column; gap: 0.5rem; max-height: 300px; overflow-y: auto; }
+        .collection-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: var(--bg-light); border-radius: 8px; cursor: pointer; }
+        .collection-item:hover { background: var(--bg-gray); }
+        .collection-item.added { background: #dcfce7; }
+        .collection-item i { color: var(--primary-color); }
+        /* AI Q&A Chat */
+        .qa-chat { display: flex; flex-direction: column; height: 350px; }
+        .qa-messages { flex: 1; overflow-y: auto; padding: 0.5rem; background: var(--bg-light); border-radius: 8px; margin-bottom: 0.5rem; }
+        .qa-message { padding: 0.5rem 0.75rem; margin-bottom: 0.5rem; border-radius: 8px; font-size: 0.85rem; max-width: 85%; }
+        .qa-message.user { background: var(--primary-color); color: white; margin-left: auto; }
+        .qa-message.ai { background: var(--card-bg); border: 1px solid var(--bg-gray); }
+        .qa-input-row { display: flex; gap: 0.5rem; }
+        .qa-input { flex: 1; padding: 0.6rem; border: 1px solid var(--bg-gray); border-radius: 6px; font-size: 0.85rem; }
+        .qa-send { padding: 0.6rem 1rem; background: var(--primary-color); color: white; border: none; border-radius: 6px; cursor: pointer; }
+        /* QR Code */
+        .qr-container { text-align: center; padding: 1rem; }
+        #qrcode { display: inline-block; margin: 1rem 0; }
+        /* Reading Mode */
+        .reading-mode .header, .reading-mode .doc-actions, .reading-mode .doc-section:not(.content-section) { display: none !important; }
+        .reading-mode .doc-card { max-width: 700px; margin: 0 auto; padding: 2rem; }
+        .reading-mode .doc-preview { max-height: none; font-size: 1rem; line-height: 2; padding: 1.5rem; }
+        .reading-mode .exit-reading { position: fixed; top: 1rem; right: 1rem; padding: 0.5rem 1rem; background: var(--primary-color); color: white; border: none; border-radius: 6px; cursor: pointer; z-index: 100; }
+        /* Language selector */
+        .lang-selector { display: flex; gap: 0.25rem; }
+        .lang-btn { padding: 0.3rem 0.5rem; border: none; background: var(--bg-gray); border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+        .lang-btn.active { background: var(--primary-color); color: white; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-container">
+            <a href="index.html" class="logo"><img src="images/logo.png" alt="LEXGROWTH" class="logo-image"></a>
+            <nav class="nav-links">
+                <a href="collections.html" class="nav-link"><i class="fas fa-folder"></i> Bộ sưu tập</a>
+                <a href="network.html" class="nav-link"><i class="fas fa-project-diagram"></i> Network</a>
+                <a href="chat.html" class="nav-link"><i class="fas fa-robot"></i> AI</a>
+            </nav>
+            <div class="header-actions">
+                <div class="lang-selector">
+                    <button class="lang-btn active" onclick="setLang('vi')">VI</button>
+                    <button class="lang-btn" onclick="setLang('en')">EN</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <button class="exit-reading" onclick="exitReadingMode()" style="display:none;"><i class="fas fa-times"></i> Thoát</button>
+    <main class="doc-page"><div class="doc-container"><div id="docContent"><div class="loading"><i class="fas fa-spinner"></i></div></div></div></main>
+
+    <!-- Citation Modal -->
+    <div class="modal-overlay" id="citeModal">
+        <div class="modal">
+            <h3 class="modal-title"><i class="fas fa-quote-left"></i> Trích dẫn</h3>
+            <div class="cite-format"><label>APA</label><div class="cite-text" id="citeAPA"></div><button class="cite-copy" onclick="copyCite('APA')"><i class="fas fa-copy"></i></button></div>
+            <div class="cite-format"><label>MLA</label><div class="cite-text" id="citeMLA"></div><button class="cite-copy" onclick="copyCite('MLA')"><i class="fas fa-copy"></i></button></div>
+            <button class="modal-close" onclick="hideCiteModal()">Đóng</button>
+        </div>
+    </div>
+
+    <!-- Collection Modal -->
+    <div class="modal-overlay" id="collectionModal">
+        <div class="modal">
+            <h3 class="modal-title"><i class="fas fa-folder-plus"></i> Bộ sưu tập</h3>
+            <div class="collection-list" id="collectionList"></div>
+            <button class="modal-close" onclick="hideCollectionModal()">Đóng</button>
+        </div>
+    </div>
+
+    <!-- AI Q&A Modal -->
+    <div class="modal-overlay" id="qaModal">
+        <div class="modal" style="max-width: 600px;">
+            <h3 class="modal-title"><i class="fas fa-comments"></i> Hỏi AI về tài liệu này</h3>
+            <div class="qa-chat">
+                <div class="qa-messages" id="qaMessages"></div>
+                <div class="qa-input-row">
+                    <input type="text" class="qa-input" id="qaInput" placeholder="Hỏi gì đó về nội dung tài liệu...">
+                    <button class="qa-send" onclick="sendQA()"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+            <button class="modal-close" onclick="hideQAModal()">Đóng</button>
+        </div>
+    </div>
+
+    <!-- QR Code Modal -->
+    <div class="modal-overlay" id="qrModal">
+        <div class="modal">
+            <h3 class="modal-title"><i class="fas fa-qrcode"></i> Mã QR chia sẻ</h3>
+            <div class="qr-container"><div id="qrcode"></div><p style="font-size: 0.8rem; color: var(--text-muted);">Quét để mở tài liệu</p></div>
+            <button class="modal-close" onclick="hideQRModal()">Đóng</button>
+        </div>
+    </div>
+
+    <script src="js/db-service.js"></script>
+    <script src="js/ai-service.js"></script>
+    <script src="js/i18n.js"></script>
+    <script>
+        document.body.setAttribute('data-theme', localStorage.getItem('library-theme') || 'light');
+        let currentDoc = null, allDocs = [], qrCodeInstance = null;
+
+        function setLang(lang) { setLanguage(lang); document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.textContent.toLowerCase() === lang)); }
+
+        async function loadDocument() {
+            const docId = parseInt(new URLSearchParams(window.location.search).get('id'));
+            if (!docId) { showNotFound(); return; }
+            await dbService.init();
+            await aiService.init(dbService);
+            allDocs = await dbService.getDocuments();
+            currentDoc = allDocs.find(d => d.id === docId);
+            if (!currentDoc) { showNotFound(); return; }
+            await dbService.addToHistory(docId);
+            const isBookmarked = await dbService.isBookmarked(docId);
+            const rating = await dbService.getRating(docId);
+            renderDocument(currentDoc, isBookmarked, rating);
+            loadComments(); loadNotes(); loadRelatedDocs();
+        }
+        
+        function showNotFound() { document.getElementById('docContent').innerHTML = '<div class="loading"><h2>Không tìm thấy</h2><a href="index.html" class="btn btn-back">Trang chủ</a></div>'; }
+        
+        function renderDocument(doc, isBookmarked, rating) {
+            const hasDrive = !!doc.driveFileId;
+            const downloadUrl = hasDrive ? 'https://drive.google.com/uc?export=download&id=' + doc.driveFileId : null;
+            const shareUrl = encodeURIComponent(window.location.href);
+            const content = (doc.fullText || 'Không có nội dung').replace(/[ \t]+/g, ' ').trim();
+            document.title = (doc.title || doc.fileName) + ' - LEXGROWTH';
+            
+            document.getElementById('docContent').innerHTML = `
+                <div class="doc-card">
+                    <div class="doc-header">
+                        <div class="doc-icon"><i class="fas fa-file-pdf"></i></div>
+                        <div class="doc-info">
+                            <h1 class="doc-title">${doc.title || doc.fileName}</h1>
+                            <div class="doc-meta"><i class="fas fa-user"></i> ${doc.author || 'Ẩn danh'} | ${doc.pageCount || 0} trang</div>
+                            <div class="doc-badges">${hasDrive ? '<span class="badge drive"><i class="fab fa-google-drive"></i> Drive</span>' : '<span class="badge pages">Local</span>'} ${doc.category ? '<span class="badge pages">' + doc.category + '</span>' : ''}</div>
+                            <div class="rating" id="ratingStars">${[1,2,3,4,5].map(i => '<i class="fas fa-star ' + (i <= rating ? 'active' : '') + '" onclick="setRating(' + i + ')"></i>').join('')}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="doc-actions">
+                        ${hasDrive ? '<a href="viewer.html?id=' + doc.id + '" class="btn btn-view"><i class="fas fa-eye"></i> Xem</a>' : ''}
+                        ${hasDrive ? '<a href="' + downloadUrl + '" target="_blank" class="btn btn-download"><i class="fas fa-download"></i> Tải</a>' : ''}
+                        <button class="btn btn-bookmark ${isBookmarked ? 'active' : ''}" id="bookmarkBtn" onclick="toggleBookmark()"><i class="fas fa-bookmark"></i></button>
+                        <button class="btn btn-collection" onclick="showCollectionModal()"><i class="fas fa-folder-plus"></i></button>
+                        <button class="btn btn-qa" onclick="showQAModal()"><i class="fas fa-comments"></i> Hỏi AI</button>
+                        <button class="btn btn-qr" onclick="showQRModal()"><i class="fas fa-qrcode"></i> QR</button>
+                        <button class="btn btn-pdf" onclick="exportPDF()"><i class="fas fa-file-pdf"></i> PDF</button>
+                        <button class="btn btn-cite" onclick="showCiteModal()"><i class="fas fa-quote-left"></i></button>
+                        <button class="btn btn-reading" onclick="enterReadingMode()"><i class="fas fa-book-reader"></i> Đọc</button>
+                        <button class="btn btn-ai" onclick="generateSummary()"><i class="fas fa-magic"></i> Tóm tắt</button>
+                        <button class="btn btn-tags" onclick="extractTags()"><i class="fas fa-tags"></i> Tags</button>
+                        <a href="index.html" class="btn btn-back"><i class="fas fa-arrow-left"></i></a>
+                    </div>
+                    
+                    <div class="doc-section" id="tagsSection" style="display:none;"><h3><i class="fas fa-tags"></i> Từ khóa</h3><div class="tags-list" id="tagsList"></div></div>
+                    <div class="doc-section" id="summarySection" style="display:none;"><h3><i class="fas fa-magic"></i> Tóm tắt AI</h3><div class="ai-box" id="aiSummary"></div></div>
+                    <div class="doc-section" id="relatedSection" style="display:none;"><h3><i class="fas fa-link"></i> Liên quan</h3><div class="related-list" id="relatedList"></div></div>
+                    
+                    <div class="doc-section"><h3><i class="fas fa-share-alt"></i> Chia sẻ</h3>
+                        <div class="share-btns">
+                            <a href="https://www.facebook.com/sharer/sharer.php?u=${shareUrl}" target="_blank" class="share-btn facebook"><i class="fab fa-facebook-f"></i></a>
+                            <a href="https://twitter.com/intent/tweet?url=${shareUrl}" target="_blank" class="share-btn twitter"><i class="fab fa-twitter"></i></a>
+                            <div class="share-btn copy" onclick="copyLink()"><i class="fas fa-link"></i></div>
+                        </div>
+                    </div>
+                    
+                    <div class="doc-section"><h3><i class="fas fa-sticky-note"></i> Ghi chú</h3>
+                        <div class="note-form"><input type="text" class="note-input" id="noteInput" placeholder="Thêm ghi chú..."><button class="comment-btn" onclick="addNote()"><i class="fas fa-plus"></i></button></div>
+                        <div id="notesList"></div>
+                    </div>
+                    
+                    <div class="doc-section"><h3><i class="fas fa-comments"></i> Bình luận</h3>
+                        <div class="comment-form"><input type="text" class="comment-input" id="commentInput" placeholder="Viết bình luận..."><button class="comment-btn" onclick="addComment()"><i class="fas fa-paper-plane"></i></button></div>
+                        <div id="commentsList"></div>
+                    </div>
+                    
+                    <div class="doc-section content-section"><h3><i class="fas fa-align-left"></i> Nội dung</h3><div class="doc-preview">${content}</div></div>
+                </div>`;
+        }
+        
+        async function toggleBookmark() { const btn = document.getElementById('bookmarkBtn'); if (btn.classList.contains('active')) { await dbService.removeBookmark(currentDoc.id); btn.classList.remove('active'); } else { await dbService.addBookmark(currentDoc.id); btn.classList.add('active'); } }
+        async function setRating(s) { await dbService.setRating(currentDoc.id, s); document.querySelectorAll('#ratingStars i').forEach((x, i) => x.classList.toggle('active', i < s)); }
+        
+        // AI Q&A
+        function showQAModal() { document.getElementById('qaModal').classList.add('active'); document.getElementById('qaMessages').innerHTML = '<div class="qa-message ai">Xin chào! Hãy hỏi tôi bất cứ điều gì về tài liệu này.</div>'; }
+        function hideQAModal() { document.getElementById('qaModal').classList.remove('active'); }
+        async function sendQA() {
+            const input = document.getElementById('qaInput');
+            const question = input.value.trim();
+            if (!question) return;
+            input.value = '';
+            const msgs = document.getElementById('qaMessages');
+            msgs.innerHTML += `<div class="qa-message user">${question}</div>`;
+            msgs.innerHTML += `<div class="qa-message ai"><i class="fas fa-spinner fa-spin"></i> Đang trả lời...</div>`;
+            msgs.scrollTop = msgs.scrollHeight;
+            try {
+                const context = (currentDoc.fullText || '').substring(0, 4000);
+                const answer = await aiService.askAboutDocument(question, context);
+                msgs.lastElementChild.innerHTML = answer;
+            } catch (e) { msgs.lastElementChild.innerHTML = '⚠️ ' + e.message; }
+            msgs.scrollTop = msgs.scrollHeight;
+        }
+        document.getElementById('qaInput')?.addEventListener('keypress', e => { if (e.key === 'Enter') sendQA(); });
+
+        // QR Code
+        function showQRModal() {
+            document.getElementById('qrModal').classList.add('active');
+            const qrDiv = document.getElementById('qrcode');
+            qrDiv.innerHTML = '';
+            new QRCode(qrDiv, { text: window.location.href, width: 180, height: 180, colorDark: '#2a9d8f', colorLight: '#ffffff' });
+        }
+        function hideQRModal() { document.getElementById('qrModal').classList.remove('active'); }
+
+        // PDF Export
+        async function exportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const title = currentDoc.title || currentDoc.fileName;
+            const summary = document.getElementById('aiSummary')?.textContent || '';
+            const notes = await dbService.getNotes(currentDoc.id);
+            
+            doc.setFontSize(16);
+            doc.text(title, 20, 20);
+            doc.setFontSize(10);
+            doc.text('LEXGROWTH Vietnam - Document Summary', 20, 30);
+            doc.line(20, 35, 190, 35);
+            
+            let y = 45;
+            if (summary && !summary.includes('Đang')) {
+                doc.setFontSize(12);
+                doc.text('Tóm tắt AI:', 20, y); y += 8;
+                doc.setFontSize(10);
+                const lines = doc.splitTextToSize(summary, 170);
+                doc.text(lines, 20, y); y += lines.length * 5 + 10;
+            }
+            
+            if (notes.length > 0) {
+                doc.setFontSize(12);
+                doc.text('Ghi chú:', 20, y); y += 8;
+                doc.setFontSize(10);
+                notes.forEach(n => { doc.text('• ' + n.text, 25, y); y += 6; });
+            }
+            
+            doc.save(title + '_summary.pdf');
+        }
+
+        // Citation
+        function showCiteModal() {
+            const title = currentDoc.title || currentDoc.fileName;
+            const author = currentDoc.author || 'Unknown';
+            const year = currentDoc.uploadDate ? new Date(currentDoc.uploadDate).getFullYear() : new Date().getFullYear();
+            document.getElementById('citeAPA').textContent = `${author} (${year}). ${title}. LEXGROWTH Vietnam.`;
+            document.getElementById('citeMLA').textContent = `${author}. "${title}." LEXGROWTH Vietnam, ${year}.`;
+            document.getElementById('citeModal').classList.add('active');
+        }
+        function hideCiteModal() { document.getElementById('citeModal').classList.remove('active'); }
+        function copyCite(format) { navigator.clipboard.writeText(document.getElementById('cite' + format).textContent); alert('Đã sao chép!'); }
+        
+        // Collection
+        async function showCollectionModal() {
+            const collections = await dbService.getCollections();
+            const docColls = await dbService.getDocCollections(currentDoc.id);
+            const docCollIds = docColls.map(c => c.id);
+            document.getElementById('collectionList').innerHTML = collections.length ? collections.map(c => `<div class="collection-item ${docCollIds.includes(c.id) ? 'added' : ''}" onclick="toggleCollection(${c.id})"><i class="fas ${docCollIds.includes(c.id) ? 'fa-check-circle' : 'fa-folder'}"></i><span>${c.name}</span></div>`).join('') : '<p style="text-align:center;color:var(--text-muted)">Chưa có. <a href="collections.html">Tạo mới</a></p>';
+            document.getElementById('collectionModal').classList.add('active');
+        }
+        function hideCollectionModal() { document.getElementById('collectionModal').classList.remove('active'); }
+        async function toggleCollection(colId) { const docColls = await dbService.getDocCollections(currentDoc.id); if (docColls.some(c => c.id === colId)) await dbService.removeFromCollection(colId, currentDoc.id); else await dbService.addToCollection(colId, currentDoc.id); await showCollectionModal(); }
+        
+        // Reading Mode
+        function enterReadingMode() { document.body.classList.add('reading-mode'); document.querySelector('.exit-reading').style.display = 'block'; }
+        function exitReadingMode() { document.body.classList.remove('reading-mode'); document.querySelector('.exit-reading').style.display = 'none'; }
+        
+        // AI Features
+        async function generateSummary() { show('summarySection'); set('aiSummary', '<div class="ai-loading"><i class="fas fa-spinner"></i> Đang tóm tắt...</div>'); try { set('aiSummary', await aiService.summarize(currentDoc.fullText || '')); } catch (e) { set('aiSummary', '⚠️ ' + e.message); } }
+        async function extractTags() { show('tagsSection'); set('tagsList', '<div class="ai-loading"><i class="fas fa-spinner"></i></div>'); try { const t = await aiService.extractTags(currentDoc.fullText || currentDoc.title); set('tagsList', t.map(x => '<span class="tag" onclick="searchTag(\'' + x + '\')">' + x + '</span>').join('')); } catch (e) { set('tagsList', '⚠️ ' + e.message); } }
+        async function loadRelatedDocs() { if (allDocs.length <= 1) return; const r = await aiService.findRelated(currentDoc, allDocs); if (r.length === 0) return; show('relatedSection'); set('relatedList', r.map(d => '<div class="related-item" onclick="location.href=\'document.html?id=' + d.id + '\'"><i class="fas fa-file-pdf" style="color:var(--primary-color)"></i> ' + (d.title || d.fileName) + '</div>').join('')); }
+        
+        // Comments & Notes
+        async function loadComments() { const c = await dbService.getComments(currentDoc.id); set('commentsList', c.length ? c.map(x => '<div style="background:var(--bg-light);padding:0.5rem;border-radius:6px;margin-bottom:0.25rem;font-size:0.8rem"><b>' + x.author + '</b>: ' + x.text + '</div>').join('') : '<span style="color:var(--text-muted);font-size:0.8rem">Chưa có</span>'); }
+        async function addComment() { const i = document.getElementById('commentInput'); if (!i.value.trim()) return; await dbService.addComment(currentDoc.id, i.value.trim()); i.value = ''; loadComments(); }
+        async function loadNotes() { const n = await dbService.getNotes(currentDoc.id); set('notesList', n.length ? n.map(x => '<div style="background:#fef3c7;padding:0.5rem;border-radius:6px;margin-bottom:0.25rem;font-size:0.8rem;display:flex;justify-content:space-between"><span>' + x.text + '</span><span style="cursor:pointer;color:#dc2626" onclick="deleteNote(' + x.id + ')">×</span></div>').join('') : '<span style="color:var(--text-muted);font-size:0.8rem">Chưa có</span>'); }
+        async function addNote() { const i = document.getElementById('noteInput'); if (!i.value.trim()) return; await dbService.addNote(currentDoc.id, i.value.trim()); i.value = ''; loadNotes(); }
+        async function deleteNote(id) { await dbService.deleteNote(id); loadNotes(); }
+        
+        function show(id) { document.getElementById(id).style.display = 'block'; }
+        function set(id, html) { document.getElementById(id).innerHTML = html; }
+        function searchTag(t) { location.href = 'search.html?q=' + encodeURIComponent(t); }
+        function copyLink() { navigator.clipboard.writeText(window.location.href); alert('Đã sao chép!'); }
+        
+        loadDocument();
+    </script>
+</body>
+</html>

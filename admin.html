@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Thư viện - LEXGROWTH</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        .logo-image { height: 45px; }
+        .admin-page { min-height: 100vh; background: var(--bg-light); }
+        .admin-header { background: linear-gradient(135deg, var(--primary-color), var(--primary-dark)); color: white; padding: 1.5rem 2rem; }
+        .admin-header h1 { font-size: 1.5rem; display: flex; align-items: center; gap: 0.5rem; }
+        .role-badge { padding: 0.25rem 0.75rem; background: rgba(255,255,255,0.2); border-radius: 20px; font-size: 0.75rem; margin-left: 1rem; }
+        .api-status { position: absolute; top: 1rem; right: 2rem; display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; }
+        .api-dot { width: 8px; height: 8px; border-radius: 50%; }
+        .api-dot.on { background: #22c55e; }
+        .api-dot.off { background: #ef4444; }
+        .tabs { display: flex; gap: 0.25rem; padding: 0 2rem; background: var(--card-bg); border-bottom: 1px solid var(--bg-gray); overflow-x: auto; }
+        .tab { padding: 0.75rem 1rem; border: none; background: none; cursor: pointer; font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; border-bottom: 2px solid transparent; }
+        .tab.active { color: var(--primary-color); border-bottom-color: var(--primary-color); font-weight: 600; }
+        .tab-content { display: none; padding: 1.5rem 2rem; max-width: 1200px; margin: 0 auto; }
+        .tab-content.active { display: block; }
+        .card { background: var(--card-bg); border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; box-shadow: var(--card-shadow); }
+        .card-title { font-size: 0.9rem; font-weight: 600; color: var(--text-dark); margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+        .card-title i { color: var(--primary-color); }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; }
+        .stat-card { background: linear-gradient(135deg, var(--primary-color), var(--primary-dark)); color: white; padding: 1rem; border-radius: 10px; text-align: center; }
+        .stat-value { font-size: 1.75rem; font-weight: 700; }
+        .stat-label { font-size: 0.75rem; opacity: 0.9; }
+        .form-group { margin-bottom: 1rem; }
+        .form-label { display: block; font-size: 0.8rem; font-weight: 500; margin-bottom: 0.3rem; color: var(--text-dark); }
+        .form-input { width: 100%; padding: 0.6rem; border: 1px solid var(--bg-gray); border-radius: 6px; font-size: 0.85rem; background: var(--bg-light); }
+        .form-select { width: 100%; padding: 0.6rem; border: 1px solid var(--bg-gray); border-radius: 6px; font-size: 0.85rem; background: var(--bg-light); }
+        .btn { padding: 0.6rem 1rem; border: none; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 0.3rem; }
+        .btn-primary { background: var(--primary-color); color: white; }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-secondary { background: var(--bg-gray); color: var(--text-dark); }
+        .btn-success { background: #22c55e; color: white; }
+        .list-item { display: flex; align-items: center; gap: 1rem; padding: 0.75rem; background: var(--bg-light); border-radius: 8px; margin-bottom: 0.5rem; }
+        .list-item-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-size: 0.9rem; }
+        .list-item-info { flex: 1; }
+        .list-item-title { font-weight: 500; font-size: 0.85rem; color: var(--text-dark); }
+        .list-item-meta { font-size: 0.7rem; color: var(--text-muted); }
+        .progress-bar { height: 6px; background: var(--bg-gray); border-radius: 3px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--primary-color); transition: width 0.3s; }
+        .chart-container { height: 250px; }
+        .log-item { padding: 0.5rem; border-left: 3px solid var(--primary-color); background: var(--bg-light); margin-bottom: 0.5rem; font-size: 0.8rem; }
+        .log-item .time { color: var(--text-muted); font-size: 0.7rem; }
+        .log-item .details { color: var(--text-muted); font-size: 0.7rem; margin-top: 0.25rem; }
+        .health-item { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--bg-gray); }
+        .health-label { font-size: 0.85rem; color: var(--text-dark); }
+        .health-value { font-size: 0.85rem; font-weight: 600; }
+        .health-value.good { color: #22c55e; }
+        .health-value.warning { color: #f59e0b; }
+        .health-value.danger { color: #ef4444; }
+        .upload-zone { border: 2px dashed var(--bg-gray); border-radius: 10px; padding: 2rem; text-align: center; cursor: pointer; transition: all 0.2s; }
+        .upload-zone:hover { border-color: var(--primary-color); background: rgba(42,157,143,0.05); }
+        .upload-zone i { font-size: 2rem; color: var(--primary-color); margin-bottom: 0.5rem; }
+        .role-selector { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+        .role-btn { padding: 0.5rem 1rem; border: 2px solid var(--bg-gray); border-radius: 8px; background: var(--card-bg); cursor: pointer; font-size: 0.8rem; }
+        .role-btn.active { border-color: var(--primary-color); background: rgba(42,157,143,0.1); }
+    </style>
+</head>
+<body>
+    <header class="header"><div class="header-container"><a href="index.html" class="logo"><img src="images/logo.png" alt="LEXGROWTH" class="logo-image"></a><nav class="nav-links"><a href="index.html" class="nav-link"><i class="fas fa-home"></i> Trang chủ</a><a href="network.html" class="nav-link"><i class="fas fa-project-diagram"></i> Network</a></nav></div></header>
+
+    <div class="admin-page">
+        <div class="admin-header" style="position: relative;">
+            <h1><i class="fas fa-cog"></i> Quản lý Thư viện <span class="role-badge" id="roleBadge">Viewer</span></h1>
+            <div class="api-status"><span class="api-dot" id="apiDot"></span><span id="apiText">API</span></div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('dashboard')"><i class="fas fa-chart-pie"></i> Dashboard</button>
+            <button class="tab" onclick="showTab('analytics')"><i class="fas fa-chart-line"></i> Analytics</button>
+            <button class="tab" onclick="showTab('upload')"><i class="fas fa-upload"></i> Upload</button>
+            <button class="tab" onclick="showTab('categories')"><i class="fas fa-folder"></i> Danh mục</button>
+            <button class="tab" onclick="showTab('comments')"><i class="fas fa-comments"></i> Comments</button>
+            <button class="tab" onclick="showTab('health')"><i class="fas fa-heartbeat"></i> Health</button>
+            <button class="tab" onclick="showTab('backup')"><i class="fas fa-database"></i> Backup</button>
+            <button class="tab" onclick="showTab('audit')"><i class="fas fa-history"></i> Audit</button>
+            <button class="tab" onclick="showTab('roles')"><i class="fas fa-user-shield"></i> Roles</button>
+            <button class="tab" onclick="showTab('settings')"><i class="fas fa-sliders-h"></i> Cài đặt</button>
+        </div>
+
+        <!-- Dashboard -->
+        <div class="tab-content active" id="tab-dashboard">
+            <div class="stats-grid" id="statsGrid"></div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem;">
+                <div class="card"><div class="card-title"><i class="fas fa-fire"></i> Top tài liệu</div><div id="topDocs"></div></div>
+                <div class="card"><div class="card-title"><i class="fas fa-search"></i> Tìm kiếm phổ biến</div><div id="topSearches"></div></div>
+            </div>
+        </div>
+
+        <!-- Analytics -->
+        <div class="tab-content" id="tab-analytics">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="card"><div class="card-title"><i class="fas fa-eye"></i> Lượt xem theo ngày</div><div class="chart-container"><canvas id="viewsChart"></canvas></div></div>
+                <div class="card"><div class="card-title"><i class="fas fa-upload"></i> Upload theo ngày</div><div class="chart-container"><canvas id="uploadsChart"></canvas></div></div>
+                <div class="card"><div class="card-title"><i class="fas fa-pie-chart"></i> Phân bố danh mục</div><div class="chart-container"><canvas id="categoryChart"></canvas></div></div>
+            </div>
+            <div class="card" style="margin-top: 1rem;">
+                <div class="card-title"><i class="fas fa-file-export"></i> Xuất báo cáo</div>
+                <div style="display: flex; gap: 0.5rem;">
+                    <button class="btn btn-primary" onclick="exportReportPDF()"><i class="fas fa-file-pdf"></i> PDF</button>
+                    <button class="btn btn-success" onclick="exportReportCSV()"><i class="fas fa-file-csv"></i> CSV</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upload -->
+        <div class="tab-content" id="tab-upload">
+            <div class="card">
+                <div class="card-title"><i class="fas fa-cloud-upload-alt"></i> Upload tài liệu (Auto-categorize)</div>
+                <div class="upload-zone" onclick="document.getElementById('fileInput').click()">
+                    <i class="fas fa-file-pdf"></i>
+                    <p>Click hoặc kéo thả file PDF</p>
+                    <p style="font-size: 0.75rem; color: var(--text-muted);">AI sẽ tự động phân loại danh mục</p>
+                </div>
+                <input type="file" id="fileInput" accept=".pdf" multiple style="display: none;" onchange="handleUpload(this.files)">
+                <div id="uploadProgress" style="margin-top: 1rem;"></div>
+            </div>
+        </div>
+
+        <!-- Categories -->
+        <div class="tab-content" id="tab-categories">
+            <div class="card">
+                <div class="card-title"><i class="fas fa-plus"></i> Thêm danh mục</div>
+                <div class="form-group"><label class="form-label">Tên</label><input type="text" class="form-input" id="catName" placeholder="VD: Hợp đồng"></div>
+                <div class="form-group"><label class="form-label">Icon</label><input type="text" class="form-input" id="catIcon" value="fas fa-folder"></div>
+                <div class="form-group"><label class="form-label">Màu</label><input type="color" id="catColor" value="#2a9d8f"></div>
+                <button class="btn btn-primary" onclick="addCategory()"><i class="fas fa-plus"></i> Thêm</button>
+            </div>
+            <div class="card"><div class="card-title"><i class="fas fa-list"></i> Danh sách</div><div id="categoryList"></div></div>
+        </div>
+
+        <!-- Comments -->
+        <div class="tab-content" id="tab-comments">
+            <div class="card"><div class="card-title"><i class="fas fa-comments"></i> Tất cả bình luận</div><div id="allComments"></div></div>
+        </div>
+
+        <!-- Health -->
+        <div class="tab-content" id="tab-health">
+            <div class="card"><div class="card-title"><i class="fas fa-server"></i> System Health</div><div id="healthMetrics"></div></div>
+        </div>
+
+        <!-- Backup -->
+        <div class="tab-content" id="tab-backup">
+            <div class="card">
+                <div class="card-title"><i class="fas fa-download"></i> Backup dữ liệu</div>
+                <button class="btn btn-primary" onclick="exportBackup()"><i class="fas fa-download"></i> Xuất backup</button>
+            </div>
+            <div class="card">
+                <div class="card-title"><i class="fas fa-upload"></i> Khôi phục</div>
+                <input type="file" id="importFile" accept=".json" onchange="importBackup(this.files[0])">
+            </div>
+        </div>
+
+        <!-- Audit -->
+        <div class="tab-content" id="tab-audit">
+            <div class="card">
+                <div class="card-title"><i class="fas fa-history"></i> Audit Trail <button class="btn btn-danger" style="margin-left: auto;" onclick="clearLogs()"><i class="fas fa-trash"></i></button></div>
+                <div id="auditLogs" style="max-height: 500px; overflow-y: auto;"></div>
+            </div>
+        </div>
+
+        <!-- Roles -->
+        <div class="tab-content" id="tab-roles">
+            <div class="card">
+                <div class="card-title"><i class="fas fa-user-shield"></i> Phân quyền người dùng</div>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem;">Chọn vai trò của bạn (client-side simulation)</p>
+                <div class="role-selector">
+                    <button class="role-btn" data-role="admin" onclick="setRole('admin')"><i class="fas fa-crown"></i> Admin</button>
+                    <button class="role-btn" data-role="editor" onclick="setRole('editor')"><i class="fas fa-edit"></i> Editor</button>
+                    <button class="role-btn" data-role="viewer" onclick="setRole('viewer')"><i class="fas fa-eye"></i> Viewer</button>
+                </div>
+                <div style="margin-top: 1rem; padding: 1rem; background: var(--bg-light); border-radius: 8px;">
+                    <p style="font-weight: 600; margin-bottom: 0.5rem;">Quyền hạn:</p>
+                    <ul style="font-size: 0.8rem; color: var(--text-muted); padding-left: 1.5rem;">
+                        <li><b>Admin:</b> Toàn quyền (upload, xóa, cài đặt, backup)</li>
+                        <li><b>Editor:</b> Upload, chỉnh sửa, không xóa</li>
+                        <li><b>Viewer:</b> Chỉ xem</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings -->
+        <div class="tab-content" id="tab-settings">
+            <div class="card">
+                <div class="card-title"><i class="fas fa-key"></i> Gemini API Key</div>
+                <div class="form-group"><input type="password" class="form-input" id="apiKey" placeholder="Nhập API Key"></div>
+                <button class="btn btn-primary" onclick="saveApiKey()"><i class="fas fa-save"></i> Lưu</button>
+            </div>
+            <div class="card">
+                <div class="card-title"><i class="fab fa-google-drive"></i> Google Drive</div>
+                <div class="form-group"><label class="form-label">Client ID</label><input type="text" class="form-input" id="driveClientId"></div>
+                <div class="form-group"><label class="form-label">Folder ID</label><input type="text" class="form-input" id="driveFolderId"></div>
+                <button class="btn btn-primary" onclick="saveDriveSettings()"><i class="fas fa-save"></i> Lưu</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="js/db-service.js"></script>
+    <script src="js/ai-service.js"></script>
+    <script>
+        document.body.setAttribute('data-theme', localStorage.getItem('library-theme') || 'light');
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        function showTab(name) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelector(`.tab-content#tab-${name}`).classList.add('active');
+            document.querySelector(`.tab[onclick="showTab('${name}')"]`).classList.add('active');
+        }
+
+        async function init() {
+            await dbService.init();
+            await aiService.init(dbService);
+            const apiKey = await dbService.getSetting('gemini_api_key');
+            document.getElementById('apiDot').classList.toggle('on', !!apiKey);
+            document.getElementById('apiDot').classList.toggle('off', !apiKey);
+            document.getElementById('apiText').textContent = apiKey ? 'API đã cấu hình' : 'Chưa có API';
+            loadDashboard(); loadAnalytics(); loadCategories(); loadComments(); loadHealth(); loadAudit(); loadRole();
+            document.getElementById('apiKey').value = apiKey || '';
+            document.getElementById('driveClientId').value = await dbService.getSetting('drive_client_id') || '';
+            document.getElementById('driveFolderId').value = await dbService.getSetting('drive_folder_id') || '';
+        }
+
+        async function loadDashboard() {
+            const stats = await dbService.getStats();
+            document.getElementById('statsGrid').innerHTML = `
+                <div class="stat-card"><div class="stat-value">${stats.totalDocs}</div><div class="stat-label">Tài liệu</div></div>
+                <div class="stat-card"><div class="stat-value">${stats.totalChunks}</div><div class="stat-label">Chunks</div></div>
+                <div class="stat-card"><div class="stat-value">${stats.trainedDocs}</div><div class="stat-label">Đã train</div></div>
+                <div class="stat-card"><div class="stat-value">${stats.totalViews}</div><div class="stat-label">Lượt xem</div></div>
+                <div class="stat-card"><div class="stat-value">${stats.totalComments}</div><div class="stat-label">Bình luận</div></div>
+                <div class="stat-card"><div class="stat-value">${stats.totalCollections}</div><div class="stat-label">Bộ sưu tập</div></div>
+            `;
+            const topDocs = await dbService.getTopViewed(5);
+            document.getElementById('topDocs').innerHTML = topDocs.length ? topDocs.map(d => `<div class="list-item"><div class="list-item-icon" style="background: var(--primary-color);"><i class="fas fa-file"></i></div><div class="list-item-info"><div class="list-item-title">${d.title || d.fileName}</div><div class="list-item-meta">${d.viewCount} lượt xem</div></div></div>`).join('') : '<p style="color: var(--text-muted)">Chưa có</p>';
+            const searches = await dbService.getPopularSearches(5);
+            document.getElementById('topSearches').innerHTML = searches.length ? searches.map(s => `<div class="list-item"><div class="list-item-icon" style="background: #f59e0b;"><i class="fas fa-search"></i></div><div class="list-item-info"><div class="list-item-title">${s.query}</div><div class="list-item-meta">${s.count} lần</div></div></div>`).join('') : '<p style="color: var(--text-muted)">Chưa có</p>';
+        }
+
+        async function loadAnalytics() {
+            const stats = await dbService.getStats();
+            // Views chart
+            const viewDates = Object.keys(stats.viewsByDay).sort().slice(-7);
+            new Chart(document.getElementById('viewsChart'), { type: 'line', data: { labels: viewDates.map(d => d.slice(5)), datasets: [{ label: 'Lượt xem', data: viewDates.map(d => stats.viewsByDay[d]), borderColor: '#2a9d8f', tension: 0.3 }] }, options: { responsive: true, maintainAspectRatio: false } });
+            // Uploads chart
+            const upDates = Object.keys(stats.uploadsByDay).sort().slice(-7);
+            new Chart(document.getElementById('uploadsChart'), { type: 'bar', data: { labels: upDates.map(d => d.slice(5)), datasets: [{ label: 'Upload', data: upDates.map(d => stats.uploadsByDay[d]), backgroundColor: '#8b5cf6' }] }, options: { responsive: true, maintainAspectRatio: false } });
+            // Category chart
+            const cats = Object.entries(stats.categoryDistribution);
+            new Chart(document.getElementById('categoryChart'), { type: 'doughnut', data: { labels: cats.map(c => c[0]), datasets: [{ data: cats.map(c => c[1]), backgroundColor: ['#2a9d8f', '#f59e0b', '#8b5cf6', '#ef4444', '#3b82f6'] }] }, options: { responsive: true, maintainAspectRatio: false } });
+        }
+
+        async function loadCategories() {
+            const cats = await dbService.getCategories();
+            document.getElementById('categoryList').innerHTML = cats.length ? cats.map(c => `<div class="list-item"><div class="list-item-icon" style="background: ${c.color};"><i class="${c.icon}"></i></div><div class="list-item-info"><div class="list-item-title">${c.name}</div></div><button class="btn btn-danger" onclick="deleteCategory(${c.id})"><i class="fas fa-trash"></i></button></div>`).join('') : '<p style="color: var(--text-muted)">Chưa có</p>';
+        }
+
+        async function addCategory() {
+            const name = document.getElementById('catName').value.trim();
+            const icon = document.getElementById('catIcon').value.trim();
+            const color = document.getElementById('catColor').value;
+            if (!name) return;
+            await dbService.addCategory(name, icon, color);
+            document.getElementById('catName').value = '';
+            loadCategories();
+        }
+
+        async function deleteCategory(id) { if (confirm('Xóa?')) { await dbService.deleteCategory(id); loadCategories(); } }
+
+        async function loadComments() {
+            const comments = await dbService.getAllComments();
+            const docs = await dbService.getDocuments();
+            document.getElementById('allComments').innerHTML = comments.length ? comments.slice(0, 20).map(c => {
+                const doc = docs.find(d => d.id === c.docId);
+                return `<div class="list-item"><div class="list-item-info"><div class="list-item-title">${c.text}</div><div class="list-item-meta">Bởi ${c.author} • ${doc?.title || 'Doc #' + c.docId}</div></div><button class="btn btn-danger" onclick="deleteComment(${c.id})"><i class="fas fa-trash"></i></button></div>`;
+            }).join('') : '<p style="color: var(--text-muted)">Chưa có</p>';
+        }
+
+        async function deleteComment(id) { await dbService.deleteComment(id); loadComments(); }
+
+        async function loadHealth() {
+            const stats = await dbService.getStats();
+            const storageEst = await navigator.storage?.estimate?.() || {};
+            const usedMB = ((storageEst.usage || 0) / 1024 / 1024).toFixed(2);
+            const quotaMB = ((storageEst.quota || 0) / 1024 / 1024).toFixed(0);
+            const apiKey = await dbService.getSetting('gemini_api_key');
+            document.getElementById('healthMetrics').innerHTML = `
+                <div class="health-item"><span class="health-label">Dung lượng</span><span class="health-value">${usedMB} / ${quotaMB} MB</span></div>
+                <div class="health-item"><span class="health-label">Tài liệu</span><span class="health-value good">${stats.totalDocs}</span></div>
+                <div class="health-item"><span class="health-label">Chunks</span><span class="health-value good">${stats.totalChunks}</span></div>
+                <div class="health-item"><span class="health-label">Gemini API</span><span class="health-value ${apiKey ? 'good' : 'danger'}">${apiKey ? '✓ OK' : '✗ Chưa cấu hình'}</span></div>
+                <div class="health-item"><span class="health-label">DB Version</span><span class="health-value">v7</span></div>
+            `;
+        }
+
+        async function loadAudit() {
+            const logs = await dbService.getActivityLogs(50);
+            document.getElementById('auditLogs').innerHTML = logs.length ? logs.map(l => `<div class="log-item"><strong>${l.type}</strong>: ${l.message}<div class="time">${new Date(l.timestamp).toLocaleString('vi-VN')}</div>${l.details ? '<div class="details">' + JSON.stringify(l.details) + '</div>' : ''}</div>`).join('') : '<p style="color: var(--text-muted)">Chưa có</p>';
+        }
+
+        async function clearLogs() { if (confirm('Xóa tất cả logs?')) { await dbService.clearActivityLogs(); loadAudit(); } }
+
+        async function loadRole() {
+            const role = await dbService.getUserRole();
+            document.getElementById('roleBadge').textContent = role.toUpperCase();
+            document.querySelectorAll('.role-btn').forEach(b => b.classList.toggle('active', b.dataset.role === role));
+        }
+
+        async function setRole(role) { await dbService.setUserRole(role); loadRole(); }
+
+        async function handleUpload(files) {
+            const progress = document.getElementById('uploadProgress');
+            const categories = await dbService.getCategories();
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                progress.innerHTML = `<div class="progress-bar"><div class="progress-fill" style="width: ${(i+1)/files.length*100}%"></div></div><p style="font-size: 0.8rem; margin-top: 0.5rem;">Đang xử lý ${file.name}...</p>`;
+                try {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                    let fullText = '';
+                    for (let p = 1; p <= pdf.numPages; p++) {
+                        const page = await pdf.getPage(p);
+                        const content = await page.getTextContent();
+                        fullText += content.items.map(i => i.str).join(' ') + '\n';
+                    }
+                    // Auto-categorize
+                    let category = 'Chưa phân loại';
+                    if (categories.length > 0) {
+                        try { category = await aiService.autoCategory(fullText, categories); } catch (e) { console.log('Auto-cat failed:', e); }
+                    }
+                    const title = fullText.split('\n')[0]?.substring(0, 100) || file.name;
+                    await dbService.addDocument({ fileName: file.name, title, fullText, pageCount: pdf.numPages, category });
+                } catch (e) { console.error(e); }
+            }
+            progress.innerHTML = '<p style="color: var(--primary-color); font-weight: 600;">✓ Hoàn tất!</p>';
+            loadDashboard();
+        }
+
+        async function exportBackup() {
+            const data = await dbService.exportAllData();
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = 'lexgrowth_backup_' + new Date().toISOString().split('T')[0] + '.json'; a.click();
+            await dbService.logActivity('backup', 'Exported backup');
+        }
+
+        async function importBackup(file) {
+            if (!file) return;
+            const text = await file.text();
+            const data = JSON.parse(text);
+            if (confirm('Nhập dữ liệu? Dữ liệu hiện tại sẽ bị ghi đè.')) {
+                await dbService.importAllData(data);
+                alert('Đã nhập thành công!');
+                location.reload();
+            }
+        }
+
+        async function exportReportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const stats = await dbService.getStats();
+            doc.setFontSize(18); doc.text('LEXGROWTH - Báo cáo thống kê', 20, 20);
+            doc.setFontSize(10); doc.text('Ngày: ' + new Date().toLocaleDateString('vi-VN'), 20, 30);
+            let y = 45;
+            doc.setFontSize(12);
+            doc.text('Tổng tài liệu: ' + stats.totalDocs, 20, y); y += 8;
+            doc.text('Tổng chunks: ' + stats.totalChunks, 20, y); y += 8;
+            doc.text('Tổng lượt xem: ' + stats.totalViews, 20, y); y += 8;
+            doc.text('Tổng bình luận: ' + stats.totalComments, 20, y); y += 8;
+            doc.save('lexgrowth_report.pdf');
+            await dbService.logActivity('export', 'Exported PDF report');
+        }
+
+        async function exportReportCSV() {
+            const stats = await dbService.getStats();
+            const csv = 'Metric,Value\nTotal Documents,' + stats.totalDocs + '\nTotal Chunks,' + stats.totalChunks + '\nTotal Views,' + stats.totalViews + '\nTotal Comments,' + stats.totalComments + '\nTotal Collections,' + stats.totalCollections;
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = 'lexgrowth_stats.csv'; a.click();
+            await dbService.logActivity('export', 'Exported CSV report');
+        }
+
+        async function saveApiKey() { await dbService.setSetting('gemini_api_key', document.getElementById('apiKey').value); await dbService.logActivity('settings', 'Updated API Key'); alert('Đã lưu!'); init(); }
+        async function saveDriveSettings() { await dbService.setSetting('drive_client_id', document.getElementById('driveClientId').value); await dbService.setSetting('drive_folder_id', document.getElementById('driveFolderId').value); await dbService.logActivity('settings', 'Updated Drive settings'); alert('Đã lưu!'); }
+
+        init();
+    </script>
+</body>
+</html>

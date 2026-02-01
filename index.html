@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thư viện số - LEXGROWTH</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .logo-image { height: 45px; }
+        .user-section { padding: 1.5rem 2rem; background: var(--card-bg); }
+        .user-container { max-width: 1200px; margin: 0 auto; }
+        .user-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+        @media (max-width: 768px) { .user-grid { grid-template-columns: 1fr; } }
+        .user-box { background: var(--bg-light); border-radius: 12px; padding: 1rem 1.25rem; border: 1px solid var(--bg-gray); }
+        .user-box-title { font-size: 0.9rem; font-weight: 600; color: var(--text-dark); margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem; }
+        .user-box-title i { color: #2a9d8f; }
+        .user-list { display: flex; flex-direction: column; gap: 0.5rem; }
+        .user-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.75rem; border-radius: 8px; cursor: pointer; background: var(--card-bg); }
+        .user-item:hover { background: var(--bg-gray); }
+        .user-item-icon { width: 32px; height: 32px; background: linear-gradient(135deg, #2a9d8f, #1f7a6f); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: white; font-size: 0.8rem; }
+        .user-item-title { font-weight: 500; color: var(--text-dark); font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .empty-msg { font-size: 0.8rem; color: var(--text-muted); padding: 0.5rem; text-align: center; }
+        .notification-btn { position: relative; background: none; border: none; cursor: pointer; padding: 0.5rem; color: var(--text-dark); font-size: 1.1rem; }
+        .notification-badge { position: absolute; top: 0; right: 0; background: #ef4444; color: white; font-size: 0.65rem; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; }
+        .notification-panel { position: absolute; top: 100%; right: 0; width: 320px; max-height: 400px; background: var(--card-bg); border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); display: none; z-index: 1000; overflow: hidden; }
+        .notification-panel.active { display: block; }
+        .notification-header { padding: 1rem; border-bottom: 1px solid var(--bg-gray); display: flex; justify-content: space-between; align-items: center; }
+        .notification-header h3 { font-size: 0.9rem; font-weight: 600; color: var(--text-dark); }
+        .notification-header button { background: none; border: none; color: var(--primary-color); cursor: pointer; font-size: 0.8rem; }
+        .notification-list { max-height: 320px; overflow-y: auto; }
+        .notification-item { padding: 0.75rem 1rem; border-bottom: 1px solid var(--bg-gray); cursor: pointer; }
+        .notification-item:hover { background: var(--bg-light); }
+        .notification-item.unread { background: rgba(42,157,143,0.08); }
+        .notification-icon { display: inline-flex; width: 32px; height: 32px; border-radius: 50%; align-items: center; justify-content: center; margin-right: 0.75rem; }
+        .notification-icon.info { background: #e0f2fe; color: #0369a1; }
+        .notification-icon.success { background: #dcfce7; color: #166534; }
+        .notification-title { font-size: 0.85rem; font-weight: 500; color: var(--text-dark); margin-bottom: 0.25rem; }
+        .notification-msg { font-size: 0.75rem; color: var(--text-muted); }
+        .notification-time { font-size: 0.7rem; color: var(--text-light); margin-top: 0.25rem; }
+        .notification-empty { text-align: center; padding: 2rem; color: var(--text-muted); }
+        .quick-links { display: flex; gap: 0.75rem; flex-wrap: wrap; padding: 1rem 2rem; background: var(--card-bg); border-bottom: 1px solid var(--bg-gray); }
+        .quick-link { padding: 0.5rem 1rem; background: var(--bg-light); border-radius: 20px; font-size: 0.8rem; color: var(--text-dark); text-decoration: none; display: flex; align-items: center; gap: 0.4rem; }
+        .quick-link:hover { background: var(--primary-color); color: white; }
+        .quick-link i { font-size: 0.9rem; }
+        .lang-selector { display: flex; gap: 0.25rem; margin-right: 0.5rem; }
+        .lang-btn { padding: 0.3rem 0.5rem; border: none; background: var(--bg-gray); border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
+        .lang-btn.active { background: var(--primary-color); color: white; }
+        #backToTop { position: fixed; bottom: 2rem; right: 2rem; width: 50px; height: 50px; border-radius: 50%; background: var(--primary-color); color: white; border: none; cursor: pointer; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; opacity: 0; visibility: hidden; transition: all 0.3s; z-index: 999; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        #backToTop.visible { opacity: 1; visibility: visible; }
+        #backToTop:hover { background: var(--primary-dark); transform: translateY(-3px); }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-container">
+            <a href="index.html" class="logo"><img src="images/logo.png" alt="LEXGROWTH" class="logo-image"></a>
+            <nav class="nav-links">
+                <a href="collections.html" class="nav-link"><i class="fas fa-folder"></i> <span data-i18n="collections">Bộ sưu tập</span></a>
+                <a href="chat.html" class="nav-link"><i class="fas fa-robot"></i> <span data-i18n="legalAI">Legal AI</span></a>
+                <a href="network.html" class="nav-link"><i class="fas fa-project-diagram"></i> <span data-i18n="network">Network</span></a>
+                <a href="admin.html" class="nav-link"><i class="fas fa-cog"></i> <span data-i18n="admin">Quản lý</span></a>
+            </nav>
+            <div class="header-actions">
+                <div class="lang-selector">
+                    <button class="lang-btn active" onclick="switchLang('vi')">VI</button>
+                    <button class="lang-btn" onclick="switchLang('en')">EN</button>
+                </div>
+                <div class="theme-switcher">
+                    <button class="theme-btn active" data-theme="light"><i class="fas fa-sun"></i></button>
+                    <button class="theme-btn" data-theme="dark"><i class="fas fa-moon"></i></button>
+                    <button class="theme-btn" data-theme="solarized"><i class="fas fa-leaf"></i></button>
+                </div>
+                <div style="position: relative;">
+                    <button class="notification-btn" onclick="toggleNotifications()">
+                        <i class="fas fa-bell"></i>
+                        <span class="notification-badge" id="notifBadge" style="display: none;">0</span>
+                    </button>
+                    <div class="notification-panel" id="notifPanel">
+                        <div class="notification-header">
+                            <h3><i class="fas fa-bell"></i> <span data-i18n="notifications">Thông báo</span></h3>
+                            <button onclick="markAllRead()" data-i18n="markAllRead">Đánh dấu đã đọc</button>
+                        </div>
+                        <div class="notification-list" id="notifList"></div>
+                    </div>
+                </div>
+                <a href="chat.html" class="action-link ai-btn"><i class="fas fa-robot"></i> <span data-i18n="askAI">Hỏi AI</span></a>
+            </div>
+        </div>
+    </header>
+
+    <div class="quick-links">
+        <a href="alerts.html" class="quick-link"><i class="fas fa-bell"></i> <span data-i18n="followTopic">Theo dõi chủ đề</span></a>
+        <a href="network.html" class="quick-link"><i class="fas fa-project-diagram"></i> <span data-i18n="citationNetwork">Mạng lưới liên kết</span></a>
+        <a href="chat.html" class="quick-link"><i class="fas fa-balance-scale"></i> <span data-i18n="aiTitle">Legal AI Assistant</span></a>
+        <a href="collections.html" class="quick-link"><i class="fas fa-folder"></i> <span data-i18n="collections">Bộ sưu tập</span></a>
+    </div>
+
+    <section class="hero">
+        <div class="hero-background"><div class="hero-illustration"></div></div>
+        <div class="hero-content">
+            <h1 class="hero-title" data-i18n="heroTitle">LEXGROWTH VIETNAM</h1>
+            <p style="color: white; margin-bottom: 1.5rem; font-size: 1.1rem;" data-i18n="heroSubtitle">Tra cứu tài liệu pháp lý thông minh với AI</p>
+            <div class="search-box">
+                <input type="text" class="search-input" data-i18n-placeholder="searchPlaceholder" placeholder="Nhập thông tin tìm kiếm..." id="searchInput">
+                <button class="search-btn" onclick="performSearch()"><i class="fas fa-search"></i> <span data-i18n="searchBtn">TÌM KIẾM</span></button>
+            </div>
+        </div>
+    </section>
+
+    <section class="categories">
+        <div class="categories-container">
+            <div class="category-card" data-category="hop-dong">
+                <div class="category-icon" style="background: linear-gradient(135deg, #2c5282, #4299e1);"><i class="fas fa-file-signature"></i></div>
+                <span class="category-name" data-i18n="contracts">Hợp Đồng</span><span class="category-count">1528</span>
+            </div>
+            <div class="category-card" data-category="bieu-mau">
+                <div class="category-icon" style="background: linear-gradient(135deg, #553c9a, #9f7aea);"><i class="fas fa-file-alt"></i></div>
+                <span class="category-name" data-i18n="forms">Biểu Mẫu</span><span class="category-count">206</span>
+            </div>
+            <div class="category-card" data-category="tai-lieu-tham-khao">
+                <div class="category-icon" style="background: linear-gradient(135deg, #276749, #48bb78);"><i class="fas fa-book"></i></div>
+                <span class="category-name" data-i18n="references">Tài Liệu Tham Khảo</span><span class="category-count">1045</span>
+            </div>
+            <div class="category-card" data-category="ban-an">
+                <div class="category-icon" style="background: linear-gradient(135deg, #744210, #d69e2e);"><i class="fas fa-gavel"></i></div>
+                <span class="category-name" data-i18n="verdicts">Bản Án</span><span class="category-count">523</span>
+            </div>
+            <div class="category-card" data-category="phap-ly-kinh-doanh">
+                <div class="category-icon" style="background: linear-gradient(135deg, #702459, #d53f8c);"><i class="fas fa-briefcase"></i></div>
+                <span class="category-name" data-i18n="businessLaw">Pháp Lý Kinh Doanh</span><span class="category-count">116</span>
+            </div>
+            <div class="category-card" data-category="tin-tuc">
+                <div class="category-icon" style="background: linear-gradient(135deg, #1a365d, #3182ce);"><i class="fas fa-newspaper"></i></div>
+                <span class="category-name" data-i18n="news">Tin Tức</span><span class="category-count">89</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="ai-assistant" style="background: linear-gradient(135deg, #2a9d8f, #1f7a6f); padding: 2rem; text-align: center; color: white; margin: 2rem 0;">
+        <h2><i class="fas fa-balance-scale"></i> <span data-i18n="aiTitle">Legal AI Assistant</span></h2>
+        <p style="margin: 1rem 0; opacity: 0.9;" data-i18n="aiDesc">Trợ lý pháp lý thông minh - Tìm kiếm & Trả lời từ toàn bộ thư viện</p>
+        <a href="chat.html" style="display: inline-block; padding: 0.75rem 2rem; background: white; color: #2a9d8f; border-radius: 8px; font-weight: 600; text-decoration: none;" data-i18n="startBtn">Bắt đầu</a>
+    </section>
+
+    <section class="documents-section">
+        <div class="documents-container">
+            <div class="documents-column">
+                <h2 class="section-title"><i class="fas fa-clock" style="color: #2a9d8f;"></i> <span data-i18n="recentDocs">Tài liệu mới cập nhật</span></h2>
+                <div class="documents-list" id="recentDocuments">
+                    <div style="text-align: center; padding: 2rem; color: var(--text-muted);"><i class="fas fa-spinner fa-spin"></i></div>
+                </div>
+            </div>
+            <div class="documents-column">
+                <h2 class="section-title"><i class="fas fa-fire" style="color: #2a9d8f;"></i> <span data-i18n="popularDocs">Tài liệu quan tâm</span></h2>
+                <div class="documents-list" id="popularDocuments">
+                    <div style="text-align: center; padding: 2rem; color: var(--text-muted);"><i class="fas fa-spinner fa-spin"></i></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="user-section" id="userSection" style="display: none;">
+        <div class="user-container">
+            <div class="user-grid">
+                <div class="user-box">
+                    <h3 class="user-box-title"><i class="fas fa-bookmark"></i> <span data-i18n="bookmarks">Tài liệu yêu thích</span></h3>
+                    <div class="user-list" id="bookmarksList"></div>
+                </div>
+                <div class="user-box">
+                    <h3 class="user-box-title"><i class="fas fa-history"></i> <span data-i18n="history">Xem gần đây</span></h3>
+                    <div class="user-list" id="historyList"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="footer-content">
+            <p data-i18n="copyright">© 2024 LEXGROWTH VIETNAM. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <button id="backToTop" onclick="scrollToTop()"><i class="fas fa-arrow-up"></i></button>
+
+    <script src="js/db-service.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        function switchLang(lang) {
+            setLanguage(lang);
+            document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.textContent.toLowerCase() === lang));
+        }
+        
+        async function loadNotifications() {
+            if (typeof dbService === 'undefined') return;
+            try {
+                await dbService.init();
+                const notifs = await dbService.getNotifications();
+                const unread = notifs.filter(n => !n.read);
+                const badge = document.getElementById('notifBadge');
+                if (badge) { badge.textContent = unread.length; badge.style.display = unread.length > 0 ? 'flex' : 'none'; }
+                const list = document.getElementById('notifList');
+                if (list) list.innerHTML = notifs.length ? notifs.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0,10).map(n => `<div class="notification-item ${n.read ? '' : 'unread'}" onclick="markRead(${n.id})"><span class="notification-icon ${n.type || 'info'}"><i class="fas fa-info"></i></span><div style="display:inline-block;vertical-align:top;width:calc(100% - 45px);"><div class="notification-title">${n.title}</div><div class="notification-msg">${n.message}</div><div class="notification-time">${timeAgo(n.createdAt)}</div></div></div>`).join('') : '<div class="notification-empty"><i class="fas fa-bell-slash"></i><p data-i18n="noNotifications">Không có thông báo</p></div>';
+            } catch (e) { console.log('Notification error:', e); }
+        }
+        function toggleNotifications() { document.getElementById('notifPanel').classList.toggle('active'); }
+        async function markRead(id) { await dbService.markNotificationRead(id); loadNotifications(); }
+        async function markAllRead() { const ns = await dbService.getNotifications(); for (const n of ns.filter(x => !x.read)) await dbService.markNotificationRead(n.id); loadNotifications(); }
+        function timeAgo(d) { const m = Math.floor((Date.now() - new Date(d)) / 60000); if (m < 1) return 'Vừa xong'; if (m < 60) return m + ' phút trước'; const h = Math.floor(m / 60); if (h < 24) return h + ' giờ trước'; return Math.floor(h / 24) + ' ngày trước'; }
+        document.addEventListener('click', e => { if (!e.target.closest('.notification-btn') && !e.target.closest('.notification-panel')) document.getElementById('notifPanel')?.classList.remove('active'); });
+        
+        async function loadUserData() {
+            if (typeof dbService === 'undefined') return;
+            try {
+                await dbService.init();
+                const bookmarks = await dbService.getBookmarkedDocs();
+                const history = await dbService.getRecentDocs(5);
+                if (bookmarks.length > 0 || history.length > 0) document.getElementById('userSection').style.display = 'block';
+                document.getElementById('bookmarksList').innerHTML = bookmarks.length ? bookmarks.slice(0,5).map(d => `<div class="user-item" onclick="location.href='document.html?id=${d.id}'"><div class="user-item-icon"><i class="fas fa-file-pdf"></i></div><div class="user-item-title">${d.title || d.fileName}</div></div>`).join('') : '<div class="empty-msg">Chưa có</div>';
+                document.getElementById('historyList').innerHTML = history.length ? history.map(d => `<div class="user-item" onclick="location.href='document.html?id=${d.id}'"><div class="user-item-icon"><i class="fas fa-file-pdf"></i></div><div class="user-item-title">${d.title || d.fileName}</div></div>`).join('') : '<div class="empty-msg">Chưa có</div>';
+            } catch (e) { console.log('User data error:', e); }
+        }
+        
+        setTimeout(() => { loadNotifications(); loadUserData(); }, 500);
+    </script>
+</body>
+</html>
